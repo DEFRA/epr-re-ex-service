@@ -76,7 +76,7 @@ A module uses another module's capability only through its port, never through i
 - **A module's routes are a route plugin.**
 - **Each adapter of a port is a plugin of its own, named after the port.** It provides that port and nothing else, so Hapi refuses a server that registers two adapters of one port.
 - **Each plugin declares the ports it needs.** Hapi checks them when the server initialises, so a server with a missing provider refuses to start rather than failing on a request.
-- **The server setup makes the decisions.** It picks each adapter, reads config and feature flags, and passes each plugin plain values. A plugin never reads config or a feature flag. This narrows [ADR 0045](0045-feature-flag-mechanism-across-epr-services.md) inside a module: the server setup reads a flag with `config.get`, and the plugin receives the value.
+- **The server setup makes the decisions.** It picks each adapter, reads config, and passes each plugin plain values. A plugin never reads config.
 - **The test server registers a port's in-memory adapter** where production registers the MongoDB one. Tests replace a port, never anything built from it. A module's contract tests run its real adapter from inside the module, and that replaces nothing. A test outside the module that needs the real adapter uses a test server in `src/test/` that registers the module's plugins.
 - **Code that runs beside the server, such as a migration runner, takes its ports from the started server's `server.app`.** It builds no adapter of its own.
 
@@ -89,6 +89,10 @@ A module that offers routes and a port has a route plugin and one plugin for eac
 A module could instead expose a single plugin that takes the adapter as an option, which would make the server setup one line per module. That plugin would then carry the adapter choice as well as the routes. It would also have to serve a module that offers only a port, and a server that wants a port without its routes.
 
 This ADR leaves the question open. One module trials a single plugin, and a later ADR records what the trial shows.
+
+### Open question: who reads a feature flag
+
+A route plugin behind a feature flag is always registered, and takes the flag's value as an option. Whether the server setup reads every other flag and passes its value in, or a plugin may read a flag itself, is open. A later ADR records the answer.
 
 ## Consequences
 
