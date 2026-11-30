@@ -60,7 +60,7 @@ A module has up to three entry points, and each lists its exports by name:
 - **`plugin.js`** holds the module's Hapi plugins and the rest of its server-side wiring, such as the command handlers a queue consumer registers. Only code in `src/server/`, `src/plugins/` and `src/test/` imports it.
 - **`test-support.js`** holds the module's in-memory adapters, their plugins and its test builders, for other code's tests. It exports no real adapter. Only tests import it.
 
-Lint fences each module named in its config, so an import that reaches past a module's entry points fails. Lint cannot see a JSDoc type import or a `vi.mock` path, so review has to catch one aimed at a module's internals.
+An import that reaches past a module's entry points fails CI, and that includes a JSDoc type import and a `vi.mock` path.
 
 ### What a module offers other code is a port
 
@@ -102,12 +102,11 @@ This ADR leaves the question open. One module trials a single plugin, and a late
 ### Disadvantages
 
 - **Each module has more files,** with a plugin for each adapter and up to three entry points.
-- **The boundary is enforced by lint, not at runtime.** Hapi gives no plugin privacy, so any plugin can depend on any port by name.
-- **No lint rule layers the code inside a module.** Nothing stops a module's domain rules importing its routes, adapters or the server. `src/modules.md` is where a rule for each module is added.
-- **Lint misses some imports.** A JSDoc type import or a `vi.mock` path can reach a module's internals without failing lint.
+- **The boundary is enforced in CI, not at runtime.** Hapi gives no plugin privacy, so any plugin can depend on any port by name.
+- **No rule layers the code inside a module.** Nothing stops a module's domain rules importing its routes, adapters or the server. `src/modules.md` is where a rule for each module is added.
 
 ### Risks and mitigations
 
-| Risk                                       | Mitigation                                                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Modules drift from the shape as code lands | Each module is fenced in lint, and every module README points at `src/modules.md` for how to build the shape |
+| Risk                                       | Mitigation                                                                                                 |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Modules drift from the shape as code lands | Each module is fenced in CI, and every module README points at `src/modules.md` for how to build the shape |
