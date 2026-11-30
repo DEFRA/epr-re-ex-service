@@ -39,13 +39,13 @@ Whether each module exposes a single plugin, rather than a route plugin and one 
 
 ### Advantages
 
-- **Code leaves with its data.** When registrations and accreditations go to Reg Accred, their module shrinks to its port and an adapter that looks them up in Reg Accred. Its routes, its writes and its rules go, and callers do not change.
+- **Code leaves with its data.** When registrations and accreditations go to Reg Accred, the module that changes them is deleted. Re-ex still reads them through the organisation read model, whose adapter looks them up in Reg Accred instead, so its callers do not change.
 - **A module controls its own data.** Other code can only ask it through a port, so a module can change its storage or its rules without breaking its callers.
 - **A server missing a port that a plugin declares fails when it starts,** because Hapi checks every declared dependency at initialisation, rather than failing on a request.
 - **Tests swap a port, not its internals,** so a test exercises the same wiring as production apart from the adapter.
 
 ### Disadvantages
 
-- **Each module has more files,** with a plugin for each adapter and up to three entry points.
+- **Each module has more files,** with its plugins and up to three entry points.
 - **The boundary is enforced in CI, not at runtime.** Hapi gives no plugin privacy, so any plugin can depend on any port by name.
 - **This ADR sets no layering inside a module,** so nothing stops a module's domain rules importing its routes or adapters.
