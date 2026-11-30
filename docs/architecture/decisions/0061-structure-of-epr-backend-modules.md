@@ -4,7 +4,7 @@ Date: 2026-11-27
 
 ## Status
 
-Proposed
+Accepted
 
 Supersedes [ADR 0027](0027-modular-monolith-structure.md)
 
