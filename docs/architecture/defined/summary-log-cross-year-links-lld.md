@@ -214,7 +214,7 @@ A cross-field error on a linked row names the values that came from the previous
 }
 ```
 
-- No reader of the balance, reports or exports reads `link`. Row history and a later recalculation ([PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302)) do.
+- No reader of the balance, reports or exports reads `link`. Row history and the re-upload prompt ([ADR-0062](../decisions/0062-prompt-later-year-reupload-after-previous-year-correction.md)) do.
 - `link` is part of the content hash, so a new previous-year row state gives a new document even when `data` is unchanged.
 
 ## Credit

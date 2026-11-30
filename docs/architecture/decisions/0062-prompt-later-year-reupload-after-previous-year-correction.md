@@ -11,14 +11,14 @@ Date: 2026-11-30
 
 ## Status
 
-Proposed. Amends [ADR-0060](./0060-cross-year-linked-summary-log-rows.md): its known gap is narrowed, not closed. Proposed until the business agrees to change the outcome of [PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302), which asks for 2027 to be updated without a 2027 upload ([discussion](https://eaflood.atlassian.net/browse/PAE-2302?focusedCommentId=952367)).
+Proposed. Amends [ADR-0060](./0060-cross-year-linked-summary-log-rows.md): its known gap is narrowed, not closed. Proposed until the business agrees to change [PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302) ([discussion](https://eaflood.atlassian.net/browse/PAE-2302?focusedCommentId=952367)): under this decision its acceptance criteria 1, 2 and 5 are met only once the operator re-uploads 2027, the draft message ("your 2027 waste balance has been adjusted") becomes a prompt to re-upload, and the scope widens to registered-only exporters.
 
-| ADR                                                      | Title                                    | Relationship                                                                                         |
-| -------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [0060](0060-cross-year-linked-summary-log-rows.md)       | Cross-year linked summary-log rows       | Amends: the operator is told when the known gap opens, and how to close it.                          |
-| [0048](0048-dual-multi-year-summary-logs.md)             | Dual and multi-year summary logs         | Consistent: nothing is written across a year boundary.                                               |
-| [0058](0058-validation-writes-summary-log-row-states.md) | Validation writes summary-log row states | Extends: validation also saves the later-year rows the upload affects.                               |
-| [0039](0039-report-resubmission-for-closed-periods.md)   | Report resubmission for closed periods   | Relies on: the re-upload flags an affected submitted report for resubmission through the usual path. |
+| ADR                                                      | Title                                    | Relationship                                                                                                                                      |
+| -------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [0060](0060-cross-year-linked-summary-log-rows.md)       | Cross-year linked summary-log rows       | Amends: the operator is told when the known gap opens, and how to close it.                                                                       |
+| [0048](0048-dual-multi-year-summary-logs.md)             | Dual and multi-year summary logs         | Amends: a previous year's validation may also read the later year's latest submitted row states. Still nothing is written across a year boundary. |
+| [0058](0058-validation-writes-summary-log-row-states.md) | Validation writes summary-log row states | Extends: validation also saves the later-year rows the upload affects.                                                                            |
+| [0039](0039-report-resubmission-for-closed-periods.md)   | Report resubmission for closed periods   | Relies on: the re-upload flags an affected submitted report for resubmission through the usual path.                                              |
 
 ## Context
 
@@ -29,7 +29,7 @@ Under ADR-0060 a 2027 row can link a 2026 row, and takes every value it doesn't 
 
 ADR-0060 accepted this as a known gap and left closing it to [PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302).
 
-**Reports at risk.** Only one report can already be submitted when a 2026 correction lands: an accredited operator's January 2027 report. A report opens only once its period has ended, so February's opens on 1 March, after the 27 February deadline, and registered-only Q1 opens on 1 April, after 20 March. Every later report, including registered-only Q1, is built from what the 2027 log holds when it is created, so it reflects the correction only if the operator has re-uploaded 2027 by then. A re-upload after a report is submitted flags that report for resubmission in the usual way (ADR-0039).
+**Reports at risk.** The previous year closes to uploads at its correction deadline ([PAE-2106](https://eaflood.atlassian.net/browse/PAE-2106)), so only one report can already be submitted when a 2026 correction lands: an accredited operator's January 2027 report. A report opens only once its period has ended, so February's opens on 1 March, after the 27 February deadline, and registered-only Q1 opens on 1 April, after 20 March. Every later report, including registered-only Q1, is built from what the 2027 log holds when it is created, so it reflects the correction only if the operator has re-uploaded 2027 by then. A re-upload after a report is submitted flags that report for resubmission in the usual way (ADR-0039).
 
 Accreditation changes, the gap's other cause, are not addressed here. They already leave same-year credit unchanged until the next submission.
 
@@ -44,17 +44,17 @@ The later year is not updated automatically. When a previous-year upload changes
 Validation already sorts each row of an upload into added, adjusted or unchanged against the latest submitted state. A row is adjusted when its content or its reading differs, which is exactly when it gets a new row state. At previous-year validation, the affected later-year rows are:
 
 - the rows this upload adjusts
-- intersected with the previous-year row IDs (`link.rowId`) of the linked rows in the registration's latest submitted later-year log in the same stream
+- intersected with the previous-year rows named by the linked rows (the linking table's waste record type with `link.rowId`) in the registration's latest submitted later-year log of the same kind: under the accreditation it holds in the later year, or its registered-only stream
 
 Added rows are ignored: a submitted later-year row can only link a previous-year row that already existed, because unmatched IDs are rejected ([PAE-2097](https://eaflood.atlassian.net/browse/PAE-2097)) and rows cannot be removed. Detection uses the full result, not the row IDs stored on the summary log, which are capped.
 
-The list of affected rows, each a later-year row ID with the previous-year row ID it links to, is saved on the previous-year summary log beside its other validation results, and returned with it. It holds no tonnages or report effects.
+The list of affected rows, each a later-year row ID with the previous-year row ID it links to, and their table, is saved on the previous-year summary log beside its other validation results, and returned with it. It holds no tonnages or report effects.
 
 ### Show it at upload, and only at upload
 
 The prompt appears on the check page, as information that does not block submission, and again on the confirmation page as a next step, naming the later-year rows. Nothing is stored beyond the upload's validation result: there is no "later year out of date" state on the later year. This matches what we already accept for accreditation changes, which leave credit stale until the next submission with no indicator.
 
-Detection runs whenever a previous-year upload adjusts linked rows, for accredited and registered-only exporters alike, before or after the correction deadline. A later-year re-upload always fills in from the latest previous-year submission, so the prompt holds after the deadline too.
+Detection runs whenever a previous-year upload adjusts linked rows, for accredited and registered-only exporters alike.
 
 ## Considered alternatives
 
@@ -69,6 +69,8 @@ Rejecting the previous-year upload needs checks that look across years and may n
 **Resolve the link whenever a row is read.** Rejected in ADR-0060.
 
 **Prompt whenever the later-year log has linked rows.** Rejected: it prompts when nothing linked changed, which teaches operators to ignore it.
+
+**Prompt on every upload until the later year is re-uploaded.** Treat a linked row as affected whenever its `link.rowStateId` is not the previous-year row state after this upload, so an ignored prompt comes back. Rejected for now: the prompt is meant to be simple, and a missed prompt is accepted below.
 
 **Say what the re-upload would change.** Simulate the refill and report the effect on the balance and reports. Rejected for now: it is most of the automatic update.
 
@@ -85,13 +87,14 @@ Rejecting the previous-year upload needs checks that look across years and may n
 - **Nothing is written across a year boundary.** The prompt is a read at validation, like ADR-0060's fill-in.
 - **Conflicts appear where they can be fixed.** A correction that breaks a later-year check shows as an ordinary later-year error on re-upload.
 - **No new commit, event kind or report trigger.** The re-upload reuses the balance, report resubmission and cross-year checks as they are.
-- **Cheap.** Detection intersects two lists that validation already has or reads.
+- **Cheap.** Detection reads the later year's linked rows once and intersects them with a list validation already has.
 
 ### Negative
 
 - **The later year stays stale until the operator re-uploads, and nothing forces them to.** A correction that lowers a load's tonnage overstates the later-year balance in the meantime, and PRNs can be issued against it. The regulator's views show the old figures, and every later report is built from them.
+- **An ignored prompt is not repeated.** Detection looks only at what this upload changes. If the operator ignores the prompt and later uploads the previous year again without touching those rows, the later upload does not prompt, though the later year is still stale.
 - **The prompt can miss rows in a narrow race.** If the later year is submitted between previous-year validation and submission, the prompt was built from the earlier later-year log. The reverse order is already safe: a previous-year submission supersedes an in-flight later-year log (ADR-0060).
-- **A change of reading alone prompts.** A previous-year row whose classification changes but whose content doesn't is adjusted, so it prompts a re-upload that changes nothing.
+- **A change of reading alone prompts.** A previous-year row whose classification changes but whose content doesn't is adjusted, so it prompts a re-upload. That re-upload changes nothing unless the reading changed because of the previous-year accreditation, which also decides later-year credit; then the prompt helps with that part of the gap too.
 - **A correction to a column the later-year row supplied prompts a re-upload that fails.** Before the deadline, the re-upload rejects the later-year value as different from the corrected previous-year value. That is the right place for the error: the operator corrects the later-year row.
 
 ## Out of scope
