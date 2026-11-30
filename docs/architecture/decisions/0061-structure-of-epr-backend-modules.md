@@ -42,10 +42,7 @@ Whether each module exposes a single plugin, rather than a route plugin and one 
 - **Clear boundaries make it easy to act when data moves.** The code that serves or changes only registrations and accreditations sits in a module of its own, behind its port, so whatever re-ex does with that code when they go to Reg Accred touches nothing outside that module.
 - **A module controls its own data.** Other code can only ask it through a port, so a module can change its storage or its rules without breaking its callers.
 - **A server missing a port that a plugin declares fails when it starts,** because Hapi checks every declared dependency at initialisation, rather than failing on a request.
-- **Tests swap a port, not its internals,** so a test exercises the same wiring as production apart from the adapter.
 
 ### Disadvantages
 
-- **Each module has more files,** with its plugins and up to three entry points.
 - **The boundary is enforced in CI, not at runtime.** Hapi gives no plugin privacy, so any plugin can depend on any port by name.
-- **This ADR sets no layering inside a module,** so nothing stops a module's domain rules importing its routes or adapters.
