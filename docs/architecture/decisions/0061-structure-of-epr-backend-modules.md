@@ -21,7 +21,7 @@ This ADR replaces it with the target shape of every epr-backend module, so that 
 A module is a directory directly under `src/`, such as `src/organisation-read-model/`. It owns:
 
 - **its domain types** and the pure rules over them,
-- **the port for its data** and every adapter of that port, such as MongoDB and in-memory,
+- **the ports for its data** and every adapter of each, such as MongoDB and in-memory,
 - **its routes,**
 - **the application services and queue command handlers that serve its responsibility.**
 
@@ -43,9 +43,9 @@ Re-ex is handing some of its data to other services, among them Reg Accred, the 
 A module's boundary is drawn so that code leaves with the data it serves. That gives these rules:
 
 - **Code that serves or changes only registrations and accreditations sits in a module of its own,** so it can leave for Reg Accred by deleting that module.
-- **Code that edits an organisation as a whole,** such as a trading name change, sits with organisations, which stay in re-ex the longest.
-- **A port serves data on one side of the line only.** The organisations port reads and writes organisations. Registrations and 2026 accreditations have a port in a module of their own. Mutations stay off the organisation read model, as [ADR 0056](0056-moving-to-read-only-view-of-organisations-registrations-and-accreditations.md) decided, but the `OrganisationsRepository` port that 0056 kept them on splits along the line.
-- **Overseas sites go to Reg Accred,** which becomes the source of truth for every site, as both teams have agreed to explore. Code that edits a site leaves with them, and re-ex reads the sites from Reg Accred, as it does 2027+ accreditations.
+- **Code that edits an organisation as a whole,** such as a trading name change, sits with organisations.
+- **A port serves data on one side of the line only.** The organisations port reads and writes organisations. Writes to registrations and 2026 accreditations go through a port in a module of their own. That splits the `OrganisationsRepository` port, which [ADR 0056](0056-moving-to-read-only-view-of-organisations-registrations-and-accreditations.md) kept every mutation on. Reads that need sight of accreditations go through the organisation read model, as 0056 decided.
+- **Overseas sites go to Reg Accred,** which becomes the source of truth for every overseas site, as both teams have agreed to explore. Code that edits a site leaves with them, and re-ex reads the sites from Reg Accred, as it does 2027+ accreditations.
 - **Re-ex reads 2027+ accreditations from Reg Accred** behind the [organisation read model](0052-organisation-read-model.md)'s port.
 
 The `PUT` of `/v1/organisations/{id}` is an exception. It writes the whole organisation document, nested registrations and accreditations included, so it sidesteps every module's rules. It should hardly be used, and it sits with organisations.
@@ -69,15 +69,15 @@ A port is a capability other code uses, such as a repository or an application s
 - **The port is how a caller asks the module to do something,** whether that is fetching, saving, sending or any other application service. Callers reach it from the request or from `server.app`.
 - **`index.js` describes what those requests take and return.** It holds the module's types, its constants, and the rules that answer questions about a value of those types. Callers import it.
 
-No module uses another module's adapter or reads its store directly. A capability that several modules need is a port of its owning module, with an application service in front where callers need more than storage. A service that combines several modules' ports for one caller serves that caller's responsibility, so it is built in the caller's module and is not a port of its own.
+A module uses another module's capability only through its port, never through its adapter or its store. A capability that several modules need is a port of its owning module, with an application service in front where callers need more than storage. A service that combines several modules' ports for one caller serves that caller's responsibility, so it is built in the caller's module and is not a port of its own.
 
 ### Modules wire together through Hapi plugins that declare what they need
 
 - **A module's routes are a route plugin.**
 - **Each adapter of a port is a plugin of its own, named after the port.** It provides that port and nothing else, so Hapi refuses a server that registers two adapters of one port.
 - **Each plugin declares the ports it needs.** Hapi checks them when the server initialises, so a server with a missing provider refuses to start rather than failing on a request.
-- **The server setup makes the decisions.** It picks each adapter, reads config and feature flags, and passes each plugin plain values. A plugin never reads config or a feature flag.
-- **The test server registers a port's in-memory adapter** where production registers the MongoDB one. Tests replace a port, never anything built from it. A module's contract tests run its real adapter from inside the module, and that replaces nothing. A test outside the module that needs the real adapter registers the module's plugins on a test server.
+- **The server setup makes the decisions.** It picks each adapter, reads config and feature flags, and passes each plugin plain values. A plugin never reads config or a feature flag. This narrows [ADR 0045](0045-feature-flag-mechanism-across-epr-services.md) inside a module: the server setup reads a flag with `config.get`, and the plugin receives the value.
+- **The test server registers a port's in-memory adapter** where production registers the MongoDB one. Tests replace a port, never anything built from it. A module's contract tests run its real adapter from inside the module, and that replaces nothing. A test outside the module that needs the real adapter uses a test server in `src/test/` that registers the module's plugins.
 - **Code that runs beside the server, such as a migration runner, takes its ports from the started server's `server.app`.** It builds no adapter of its own.
 
 The how-to for all of this, with the helpers that implement it, is [`src/modules.md`](https://github.com/DEFRA/epr-backend/blob/main/src/modules.md) in epr-backend. Each module's README says what the module serves and how it is laid out inside.
@@ -103,7 +103,7 @@ This ADR leaves the question open. One module trials a single plugin, and a late
 
 - **Each module has more files,** with a plugin for each adapter and up to three entry points.
 - **The boundary is enforced in CI, not at runtime.** Hapi gives no plugin privacy, so any plugin can depend on any port by name.
-- **No rule layers the code inside a module.** Nothing stops a module's domain rules importing its routes, adapters or the server. `src/modules.md` is where a rule for each module is added.
+- **This ADR sets no layering inside a module,** beyond keeping routes, adapters and Hapi code out of `index.js`. A module's domain rules could import its routes or adapters by another path.
 
 ### Risks and mitigations
 
