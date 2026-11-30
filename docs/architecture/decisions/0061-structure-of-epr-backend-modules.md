@@ -10,9 +10,9 @@ Supersedes [ADR 0027](0027-modular-monolith-structure.md)
 
 ## Context
 
-[ADR 0027](0027-modular-monolith-structure.md) proposed splitting epr-backend into modules within one deployable service, so that two teams could work in it without treading on each other. It drew modules by team, put them under `src/modules/`, and left their public interface for later.
+[ADR 0027](0027-modular-monolith-structure.md) proposed splitting epr-backend into modules within one deployable service, so that two teams could work in it without treading on each other. It drew modules by feature, so that each team could own some of them, put them under `src/modules/`, and left their public interface for later.
 
-This ADR replaces it with the shape every epr-backend module takes, so that anyone designing or reviewing a module knows what to build. Modules sit directly under `src/`, and other code reaches them only through named entry points. Their boundaries follow which service owns each kind of data, not which team works on it. That matters because some of the data in re-ex, the reprocessor and exporter service that epr-backend belongs to, is leaving it for other services.
+This ADR replaces it with the target shape of every epr-backend module, so that anyone designing or reviewing a module knows what to build. Modules sit directly under `src/`, and other code reaches them only through named entry points. Their boundaries follow which service owns each kind of data, not which team works on it. That matters because some of the data in re-ex, the reprocessor and exporter service that epr-backend belongs to, is leaving it for other services.
 
 ## Decision
 
@@ -44,13 +44,13 @@ A module's boundary is drawn so that code leaves with the data it serves. That g
 
 - **Code that serves or changes only registrations and accreditations sits in a module of its own,** so it can leave for Reg Accred by deleting that module.
 - **Code that edits an organisation as a whole,** such as a trading name change, sits with organisations, which stay in re-ex the longest.
-- **A port serves data on one side of the line only.** The organisations port reads and writes organisations. Registrations and 2026 accreditations have a port in a module of their own.
-- **Reg Accred is the source of truth for every overseas site,** as both teams have agreed to explore. Code that edits a site leaves with them, and re-ex reads the sites from Reg Accred, as it does 2027+ accreditations.
+- **A port serves data on one side of the line only.** The organisations port reads and writes organisations. Registrations and 2026 accreditations have a port in a module of their own. Mutations stay off the organisation read model, as [ADR 0056](0056-moving-to-read-only-view-of-organisations-registrations-and-accreditations.md) decided, but the `OrganisationsRepository` port that 0056 kept them on splits along the line.
+- **Overseas sites go to Reg Accred,** which becomes the source of truth for every site, as both teams have agreed to explore. Code that edits a site leaves with them, and re-ex reads the sites from Reg Accred, as it does 2027+ accreditations.
 - **Re-ex reads 2027+ accreditations from Reg Accred** behind the [organisation read model](0052-organisation-read-model.md)'s port.
 
 The `PUT` of `/v1/organisations/{id}` is an exception. It writes the whole organisation document, nested registrations and accreditations included, so it sidesteps every module's rules. It should hardly be used, and it sits with organisations.
 
-Everything else in epr-backend, such as waste records, waste balances, PRNs and reports, stays with re-ex, as [ADR 0056](0056-moving-to-read-only-view-of-organisations-registrations-and-accreditations.md) says. When the ownership plan changes, the module boundaries follow it.
+Everything else in epr-backend, such as waste records, waste balances, PRNs and operator reports, stays with re-ex, as [ADR 0056](0056-moving-to-read-only-view-of-organisations-registrations-and-accreditations.md) says. When the ownership plan changes, the module boundaries follow it.
 
 ### Other code reaches a module only through its entry points
 
@@ -69,7 +69,7 @@ A port is a capability other code uses, such as a repository or an application s
 - **The port is how a caller asks the module to do something,** whether that is fetching, saving, sending or any other application service. Callers reach it from the request or from `server.app`.
 - **`index.js` describes what those requests take and return.** It holds the module's types, its constants, and the rules that answer questions about a value of those types. Callers import it.
 
-No module reaches into another module's repository. A capability that several modules need is a port of its owning module, with an application service in front where callers need more than storage. A service that combines several modules' ports for one caller serves that caller's responsibility, so it is built in the caller's module and is not a port of its own.
+No module uses another module's adapter or reads its store directly. A capability that several modules need is a port of its owning module, with an application service in front where callers need more than storage. A service that combines several modules' ports for one caller serves that caller's responsibility, so it is built in the caller's module and is not a port of its own.
 
 ### Modules wire together through Hapi plugins that declare what they need
 
