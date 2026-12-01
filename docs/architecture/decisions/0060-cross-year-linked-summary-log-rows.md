@@ -12,7 +12,7 @@ Date: 2026-11-19
 
 ## Status
 
-Accepted. Amends [ADR-0048](./0048-dual-multi-year-summary-logs.md): a later year's validation may read an earlier year's submitted row states. Nothing is written across a year boundary. Proposed amendment: [ADR-0062](./0062-prompt-later-year-reupload-after-previous-year-correction.md), a previous-year upload that changes linked rows prompts the operator to upload the later year again.
+Accepted. Amends [ADR-0048](./0048-dual-multi-year-summary-logs.md): a later year's validation may read an earlier year's submitted row states. Nothing is written across a year boundary. Amended by [ADR-0062](./0062-prompt-later-year-reupload-after-previous-year-correction.md): a previous-year upload that changes linked rows prompts the operator to upload the later year again.
 
 | ADR                                                                   | Title                                                 | Relationship                                                                                                                 |
 | --------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |

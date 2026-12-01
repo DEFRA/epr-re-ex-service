@@ -11,7 +11,7 @@ Date: 2026-11-30
 
 ## Status
 
-Proposed. Amends [ADR-0060](./0060-cross-year-linked-summary-log-rows.md): its known gap is narrowed, not closed. Proposed until the business agrees to change [PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302) ([discussion](https://eaflood.atlassian.net/browse/PAE-2302?focusedCommentId=952367)): under this decision its acceptance criteria 1, 2 and 5 are met only once the operator re-uploads 2027, the draft message ("your 2027 waste balance has been adjusted") becomes a prompt to re-upload, and the scope widens to registered-only exporters.
+Accepted (2026-12-01). Amends [ADR-0060](./0060-cross-year-linked-summary-log-rows.md): its known gap is narrowed, not closed. Changes the outcome of [PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302) ([discussion](https://eaflood.atlassian.net/browse/PAE-2302?focusedCommentId=952367)): its acceptance criteria 1, 2 and 5 are met only once the operator re-uploads 2027, the draft message ("your 2027 waste balance has been adjusted") becomes a prompt to re-upload, and the scope widens to registered-only exporters.
 
 | ADR                                                      | Title                                    | Relationship                                                                                                                                      |
 | -------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
