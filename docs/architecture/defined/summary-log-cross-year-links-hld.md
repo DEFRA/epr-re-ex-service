@@ -63,7 +63,7 @@ gantt
 
 ## Known gap
 
-Until 2026 closes, a 2026 resubmission or accreditation change made after 2027 is submitted leaves the 2027 waste balance stale until the next 2027 upload. Closing it is follow-up work ([PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302)), needed before January 2027.
+Until 2026 closes, a 2026 resubmission or accreditation change made after 2027 is submitted leaves the 2027 waste balance stale until the next 2027 upload. Decided in [ADR-0062](../decisions/0062-prompt-later-year-reupload-after-previous-year-correction.md) ([PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302)): a 2026 upload that changes linked rows prompts the operator to upload 2027 again. Updating 2027 automatically remains follow-up work.
 
 ## Reports
 

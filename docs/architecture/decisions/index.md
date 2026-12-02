@@ -60,3 +60,4 @@
 * [59. Waste-records exports carry template-declared columns](0059-waste-records-exports-carry-template-declared-columns.md)
 * [60. Cross-year linked summary-log rows](0060-cross-year-linked-summary-log-rows.md)
 * [61. Structure of epr-backend modules](0061-structure-of-epr-backend-modules.md)
+* [62. Prompt a later-year re-upload when a previous-year correction changes linked rows](0062-prompt-later-year-reupload-after-previous-year-correction.md)
