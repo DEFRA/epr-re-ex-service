@@ -4,7 +4,7 @@ Date: 2026-11-17
 
 ## Status
 
-Accepted. Extends [ADR-0037](./0037-summary-log-row-states-with-membership.md). Amended by [ADR-0060](./0060-cross-year-linked-summary-log-rows.md): the context covers everything outside the workbook that the reading depends on, including the previous year's position and accreditation.
+Accepted. Extends [ADR-0037](./0037-summary-log-row-states-with-membership.md). Amended by [ADR-0060](./0060-cross-year-linked-summary-log-rows.md): the context covers everything outside the workbook that the reading depends on, including the previous year's position and accreditation. Revised 2026-12-04: a retry that reproduces the rows already held completes the write instead of failing permanently.
 
 | ADR                                                    | Title                                  | Relationship                                                                                                                              |
 | ------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,7 +30,9 @@ When validation ends in an outcome from which the summary log can be submitted (
 
 An outcome from which the log cannot be submitted (today, `INVALID`) writes nothing: those row states would be inert from the start.
 
-A retry is not a no-op if the context changed in between. The upsert key includes the classification, so a retry that reads a newly approved overseas site would insert a second state for the same row under the same `summaryLogId`, and the log's rows would no longer reproduce its credit. So if any row state already carries the summary log's id, validation fails permanently and the operator re-uploads. One state per row per membership is an invariant for contract tests.
+A retry is not a no-op if the context changed in between. The upsert key includes the classification, so a retry that reads a newly approved overseas site would insert a second state for the same row under the same `summaryLogId`, and the log's rows would no longer reproduce its credit. So if the row states already carrying the summary log's id differ from the ones this attempt would write (a different state for a row, or a held row this attempt does not write), validation fails permanently and the operator re-uploads. A retry that finds the same rows, or some of them from a write that failed part-way, re-runs the idempotent upsert and carries on: its rows are exactly the ones the earlier attempt meant to write, so they still reproduce the credit. One state per row per membership, and a write that reproduces every held row, are invariants for contract tests.
+
+The write path reads the held rows, and reads back what it wrote, from the primary: a secondary may not yet hold the rows an earlier attempt or the same write just stored.
 
 ### Context changes supersede the log
 
@@ -66,12 +68,12 @@ Every submission now appends an event. An accredited first submission with no ro
 
 This replaces ADR-0037's write ordering, split across the two stages:
 
-| Stage      | Step | Write                                                                | On failure                                                                                     |
-| ---------- | ---- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Validation | 1    | Upsert row states and memberships                                    | Balance and row-state reads unchanged; memberships are inert; retry fails, operator re-uploads |
-| Validation | 2    | Save the context hash, payload and counts; transition to `VALIDATED` | Log not submittable; memberships from step 1 stay inert                                        |
-| Submission | 1    | Append `summary-log-submitted` event (commit)                        | Balance and row-state reads unchanged; memberships stay inert; operator re-submits             |
-| Submission | 2    | Transition to `SUBMITTED`                                            | Event is committed; the log's status lags, as it can today                                     |
+| Stage      | Step | Write                                                                | On failure                                                                                                                                   |
+| ---------- | ---- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validation | 1    | Upsert row states and memberships                                    | Balance and row-state reads unchanged; memberships are inert; retry completes the write unless its reading changed, then operator re-uploads |
+| Validation | 2    | Save the context hash, payload and counts; transition to `VALIDATED` | Log not submittable; memberships from step 1 stay inert                                                                                      |
+| Submission | 1    | Append `summary-log-submitted` event (commit)                        | Balance and row-state reads unchanged; memberships stay inert; operator re-submits                                                           |
+| Submission | 2    | Transition to `SUBMITTED`                                            | Event is committed; the log's status lags, as it can today                                                                                   |
 
 ### Inert memberships are routine
 
@@ -124,7 +126,8 @@ A summary log validated before this change has no saved payload. Both the submit
 - **Inert data grows faster.** Every validated-but-unsubmitted upload leaves memberships and, for changed rows, documents. ADR-0037 already notes that a sweep belongs to operational hygiene; this makes that sweep more likely to be needed.
 - **Validation does more work.** The row-state bulk write moves onto the validation path, lengthening validation by roughly what it shortens submission.
 - **Any context change forces a re-upload.** A change between validation and submission supersedes the log, even one that would not have changed any row's classification.
-- **A retry after the row write fails permanently.** Any failure between writing row states and the transition to `VALIDATED` sends the operator back to re-upload, whether or not the context changed.
+- **A retry whose reading changed fails permanently.** If the context changes between a failed attempt's row write and its retry, the operator re-uploads.
+- **Overlapping attempts are not fenced.** A slow validation can outlast the command timeout while its redelivery starts. If the context changes between their reads, the second can write a differing row before the first has written that row, so the check does not see it. The window lasts until the first attempt's write finishes.
 - **In-flight logs are lost at deployment.** Logs validated but not yet submitted when the change ships are superseded, and their operators must re-upload.
 
 ## Out of scope
