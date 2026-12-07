@@ -106,7 +106,7 @@ Every in-memory repository adapter serves its reads from a copy of its data, thr
 ### Positive
 
 - **One way to handle lag.** Shared helpers carry it, rather than a choice made for each path.
-- **A missed case fails a test.** The lagging in-memory adapters show it in a test rather than in production.
+- **A missed case fails a test.** The lagging in-memory adapters show it in a test rather than in production, including in existing tests that assumed a write was readable at once.
 - **One state per row holds under concurrent validations.** The unique index refuses a second state, whatever the check before the write saw.
 - **Reads stay spread across the secondaries.**
 
@@ -115,4 +115,3 @@ Every in-memory repository adapter serves its reads from a copy of its data, thr
 - **A read that must see a write can wait.** It waits up to about 5 seconds, and then fails with a 500.
 - **Versions travel from the write to the read.** A versioned write's caller passes the version on, across the queue where the next read is in a command.
 - **Lists can briefly leave out a change the user has just made.**
-- **Tests that relied on seeing a write at once must wait for its version or be rewritten.** The organisations contract test that expects a 404 for a document never seen expects a timeout instead.
