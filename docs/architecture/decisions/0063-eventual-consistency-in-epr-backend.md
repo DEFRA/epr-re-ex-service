@@ -67,7 +67,7 @@ The organisations repository's minimum-version read is the pattern today. Its bu
 
 A document whose content never changes once written, and which is identified by that content, carries no version of its own. A summary-log row state is one (ADR-0037): its data never changes, and its list of summary logs only gains entries. The version goes on whatever owns the set: a reader that must see a summary log's row states waits for the summary log at the version that recorded them.
 
-That wait is not enough by itself, because the next query can land on a staler secondary than the one that answered for the summary log. So the owner also records how many documents its set holds, and the read of the set retries, within the same budget, until it finds them all. A summary log's membership only grows (ADR-0037), so a read that finds the recorded count has found every member.
+That wait is not enough by itself, because the next query can land on a staler secondary than the one that answered for the summary log, and miss some of its row states. Validation's read of the previous year's linked rows is such a read today, and the write that follows depends on it. How a read of a set makes sure it has every member, whether it reads the whole set or picks rows by id or period, is to be decided separately.
 
 ### A unique index holds one state per row
 
