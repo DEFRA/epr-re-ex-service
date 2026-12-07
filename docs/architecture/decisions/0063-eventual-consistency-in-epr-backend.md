@@ -67,13 +67,9 @@ The organisations repository's minimum-version read is the pattern today. Its bu
 
 A document whose content never changes once written, and which is identified by that content, carries no version of its own. A summary-log row state is one (ADR-0037): its data never changes, and its list of summary logs only gains entries. The version goes on whatever owns the set: a reader that must see a summary log's row states waits for the summary log at the version that recorded them.
 
-That wait is not enough by itself, because the next query can land on a staler secondary than the one that answered for the summary log, and miss some of its row states. Validation's read of the previous year's linked rows is such a read today, and the write that follows depends on it. How a read of a set makes sure it has every member, whether it reads the whole set or picks rows by id or period, is to be decided separately.
-
 ### A unique index holds one state per row
 
 A summary log holds one state per row because a unique index refuses a second. The index is to be added. It covers the ledger, the waste record type, the row id and the summary log ids, and a duplicate key surfaces as the existing row-state conflict error. The check validation makes before its write (ADR-0058) still runs, but one state per row no longer depends on what that check reads. ADR-0058's rule for a retry is unchanged. Redelivery and overlapping deliveries of a validate message both reach that check, so no rule about retries could make it safe.
-
-The write stores each row separately, so a duplicate key on one row leaves the attempt's other rows stored. Two overlapping deliveries can each store some rows and then both fail on the other's. The summary log then holds one state per row, but from two attempts. The conflict error is not permanent, so the queue redelivers the message, and ADR-0058's retry rule then fails validation permanently because rows already carry the summary log's id. The operator uploads again. The repository no longer promises that a conflict rejects before anything is stored.
 
 ### Submission's stale-file check does not read from the primary
 
@@ -112,8 +108,6 @@ Every in-memory repository adapter serves its reads from a copy of its data, thr
 - **Versions travel from the write to the read.** A versioned write's caller passes the version on, across the queue where the next read is in a command.
 - **Lists can briefly leave out a change the user has just made.**
 - **Tests that relied on seeing a write at once must wait for its version or be rewritten.** The organisations contract test that expects a 404 for a document never seen expects a timeout instead.
-- **The unique index cannot be built while any summary log holds two states for one row.**
-- **Two overlapping validations can both fail,** leaving the operator to upload again.
 
 ## Out of scope
 
