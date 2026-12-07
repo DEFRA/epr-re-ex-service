@@ -59,7 +59,7 @@ Some reads must see an earlier write, such as a later step of the same request o
 2. The caller passes that version to whatever reads next, in the call or in the queued message.
 3. The read retries until the document it finds is at that version or later. It backs off between attempts for about 5 seconds in all, and then fails with a consistency timeout and logs it.
 
-A document that is still missing when the budget runs out is a timeout too, not a "not found", because the caller holds its version and so knows it exists. The API answers a timeout with a 500. In a queued command a timeout is not permanent, so the queue redelivers the message up to its receive limit, as it does for any transient error.
+A document that is still missing when the budget runs out is a timeout too, not a "not found", because the caller holds its version and so knows it exists. The API answers a timeout with a 500, which a client can retry. In a queued command a timeout is not permanent, so the queue redelivers the message up to its receive limit, as it does for any transient error.
 
 The organisations repository's minimum-version read is the pattern today. Its budget of 20 attempts 25 ms apart gives up after about half a second, which observed lag exceeds, and it answers "not found" for a document it never sees. It becomes one shared helper with the 5-second budget, and every repository uses that helper. The logged timeouts show whether the budget needs tuning.
 
@@ -111,7 +111,7 @@ Every in-memory repository adapter serves its reads from a copy of its data, thr
 - **A read that must see a write can wait.** It waits up to about 5 seconds, and then fails with a 500.
 - **Versions travel from the write to the read.** A versioned write's caller passes the version on, across the queue where the next read is in a command.
 - **Lists can briefly leave out a change the user has just made.**
-- **Tests that relied on seeing a write at once must wait for its version or be rewritten.**
+- **Tests that relied on seeing a write at once must wait for its version or be rewritten.** The organisations contract test that expects a 404 for a document never seen expects a timeout instead.
 - **The unique index cannot be built while any summary log holds two states for one row.**
 - **Two overlapping validations can both fail,** leaving the operator to upload again.
 
