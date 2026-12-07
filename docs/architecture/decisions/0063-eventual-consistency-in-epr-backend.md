@@ -106,7 +106,7 @@ Every in-memory repository adapter serves its reads from a copy of its data, thr
 ### Positive
 
 - **One way to handle lag.** Shared helpers carry it, rather than a choice made for each path.
-- **A missed case fails a test.** The lagging in-memory adapters show it in a test rather than in production, including in existing tests that assumed a write was readable at once.
+- **A missed case fails a test.** The lagging in-memory adapters show it in a test rather than in production.
 - **One state per row holds under concurrent validations.** The unique index refuses a second state, whatever the check before the write saw.
 - **Reads stay spread across the secondaries.**
 
