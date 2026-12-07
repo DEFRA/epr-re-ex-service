@@ -5,7 +5,7 @@ Date: 2026-12-07
 ## Summary
 
 - **Problem:** epr-backend reads from MongoDB secondaries, which lag the primary. Reads made straight after a write have failed in production, and the fixes so far moved those reads to the primary, one path at a time.
-- **Decision:** epr-backend keeps reading from secondaries and is built to be eventually consistent. Code does not read back what it has just written. A read that must see an earlier write waits for that write's version. A summary log holds one state per row because a unique index refuses a second, not because a read checked first.
+- **Decision:** epr-backend keeps reading from secondaries and is built to be eventually consistent. Code does not read back what it has just written. A read that must see an earlier write waits for that write's version. A check that guards a write moves into the write: a summary log holds one state per row because a unique index refuses a second, not because a read checked first.
 - **Testing:** every in-memory adapter lags every write, so a read that expects to see a write it has not waited for fails a test rather than production.
 - **Accepted cost:** reads that no write depends on, such as lists, can be a few seconds out of date.
 
@@ -43,9 +43,17 @@ Each read that uses `FROM_PRIMARY` today moves as follows:
 
 | Read                                                         | Moves to                                                                                                  |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| The row-state write's one-state-per-row check                | Still runs, but a unique index holds the rule, as below.                                                  |
+| The row-state write's one-state-per-row check                | Moves into the write: a unique index holds the rule, as below.                                            |
 | The organisation updates that link, unlink and replace users | Wait for the organisation at the version the client sent or later, then answer a conflict if it is later. |
 | The overseas site match decisions list and fetch by key      | Accept bounded staleness, as below.                                                                       |
+
+### Each read follows one of three patterns
+
+What depends on a read decides which pattern it follows:
+
+1. A read of an earlier write, such as the caller's own, waits for that write's version.
+2. A check that guards a write moves into the write, as a conditional write or a unique index, never into a fresher read.
+3. Any other read, which no write depends on, accepts bounded staleness.
 
 ### Do not read back what you have just written
 
@@ -67,13 +75,13 @@ The organisations repository's minimum-version read is the pattern today. Its bu
 
 A document whose content never changes once written, and which is identified by that content, carries no version of its own. A summary-log row state is one (ADR-0037): its data never changes, and its list of summary logs only gains entries. The version goes on whatever owns the set: a reader that must see a summary log's row states waits for the summary log at the version that recorded them.
 
-### A unique index holds one state per row
+### A check that guards a write moves into the write
+
+A check made by reading before a write is not safe on any node, because two writers can both read before either writes. So the write enforces the check itself, as a conditional write or a unique index, and a read before it can only fail early.
 
 A summary log holds one state per row because a unique index refuses a second. The index is to be added. It covers the ledger, the waste record type, the row id and the summary log ids, and a duplicate key surfaces as the existing row-state conflict error. The check validation makes before its write (ADR-0058) still runs, but one state per row no longer depends on what that check reads. ADR-0058's rule for a retry is unchanged. Redelivery and overlapping deliveries of a validate message both reach that check, so no rule about retries could make it safe.
 
-### Submission's stale-file check does not read from the primary
-
-Submission's stale-file check can miss a file submitted moments before. Its fix must not read from the primary. This ADR does not choose how it is fixed.
+Submission's stale-file check guards a write in the same way, because it decides whether an older file may commit. Its fix moves the check into that write. This ADR does not choose the mechanism.
 
 ### Reads that no write depends on accept bounded staleness
 
@@ -81,7 +89,7 @@ A read that no write depends on waits for no version, so it is as old as the sec
 
 ### In-memory adapters lag every write
 
-Every in-memory repository adapter serves its reads from a copy of its data, through one shared lagging store, and every write, insert or update, leaves that copy behind. The copy catches up only when a reader waits for a write's version or a test releases it, never after a set delay. A read that expects to see a write it has not waited for then fails any test that runs it against an in-memory adapter, even across a timer or a queue hop. Today's adapters catch up on the next tick, so any wait between the write and the read hides the miss. A shared contract test proves that a repository's versioned write is readable, through the shared minimum-version read, at the version the write returns. A repository joins by running it.
+Every in-memory repository adapter serves its reads from a copy of its data, through one shared lagging store, and every write, insert or update, leaves that copy behind. The copy catches up only when a reader waits for a write's version or a test releases it, never after a set delay. A read that expects to see a write it has not waited for then fails any test that runs it against an in-memory adapter, even across a timer or a queue hop. Today's adapters catch up on the next tick, so any wait between the write and the read hides the miss. A conditional write or a unique index in an in-memory adapter checks the current data, not the lagging copy, as the database does. A shared contract test proves that a repository's versioned write is readable, through the shared minimum-version read, at the version the write returns. A repository joins by running it.
 
 ## Considered alternatives
 
