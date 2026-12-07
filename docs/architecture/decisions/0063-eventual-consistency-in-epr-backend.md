@@ -7,7 +7,7 @@ Date: 2026-12-07
 - **Problem:** epr-backend reads from MongoDB secondaries, which lag the primary. Reads made straight after a write have failed in production, and the fixes so far moved those reads to the primary, one path at a time.
 - **Decision:** epr-backend keeps reading from secondaries and is built to be eventually consistent. Code does not read back what it has just written. A read that must see an earlier write waits for that write's version. A summary log holds one state per row because a unique index refuses a second, not because a read checked first.
 - **Testing:** every in-memory adapter lags every write, so a read that expects to see a write it has not waited for fails a test rather than production.
-- **Accepted cost:** lists and searches can be a few seconds out of date.
+- **Accepted cost:** reads that no write depends on, such as lists, can be a few seconds out of date.
 
 ## Status
 
@@ -39,6 +39,14 @@ The fixes so far read from the primary. A shared `FROM_PRIMARY` read option is u
 
 epr-backend keeps the `secondary` read preference and is built to be eventually consistent. No read sets a primary read preference, for one path or for the whole service, and the `FROM_PRIMARY` option goes. Every read is written on the understanding that it may return data older than the latest write, including a write the same request made a moment before.
 
+Each read that uses `FROM_PRIMARY` today moves as follows:
+
+| Read                                                         | Moves to                                                                                                  |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| The row-state write's one-state-per-row check                | Still runs, but a unique index holds the rule, as below.                                                  |
+| The organisation updates that link, unlink and replace users | Wait for the organisation at the version the client sent or later, then answer a conflict if it is later. |
+| The overseas site match decisions list and fetch by key      | Accept bounded staleness, as below.                                                                       |
+
 ### Do not read back what you have just written
 
 A caller that has just written a document already holds what it wrote. So a write returns what its caller needs next: the new version, the document as written, or, for a conditional write, the document as it stood before. `findOneAndUpdate` gives the last of these in the same round trip. The summary logs repository's move to `SUBMITTING` works this way: one conditional write says whether the log existed and whether it was validated, and no read follows that could lag behind it.
@@ -49,31 +57,35 @@ Some reads must see an earlier write, such as a later step of the same request o
 
 1. A versioned write is a compare-and-set on the document's `version`, and returns the new version.
 2. The caller passes that version to whatever reads next, in the call or in the queued message.
-3. The read retries until the document it finds is at that version or later. It backs off between attempts for about 5 seconds in all, and then fails with a consistency timeout, which the API answers with a 500.
+3. The read retries until the document it finds is at that version or later. It backs off between attempts for about 5 seconds in all, and then fails with a consistency timeout and logs it.
 
-The organisations repository's minimum-version read is the pattern today. Its budget of 20 attempts 25 ms apart gives up after about half a second, which observed lag exceeds. It becomes one shared helper with the 5-second budget, and every repository uses that helper.
+A document that is still missing when the budget runs out is a timeout too, not a "not found", because the caller holds its version and so knows it exists. The API answers a timeout with a 500. In a queued command a timeout is not permanent, so the queue redelivers the message up to its receive limit, as it does for any transient error.
+
+The organisations repository's minimum-version read is the pattern today. Its budget of 20 attempts 25 ms apart gives up after about half a second, which observed lag exceeds, and it answers "not found" for a document it never sees. It becomes one shared helper with the 5-second budget, and every repository uses that helper. The logged timeouts show whether the budget needs tuning.
 
 ### An immutable, content-addressed document needs no version
 
-A document that never changes once written and is identified by its content carries no version of its own. A summary-log row state is one (ADR-0037). The version goes on whatever owns the set: a reader that must see a summary log's row states waits for the summary log at the version that recorded them.
+A document whose content never changes once written, and which is identified by that content, carries no version of its own. A summary-log row state is one (ADR-0037): its data never changes, and its list of summary logs only gains entries. The version goes on whatever owns the set: a reader that must see a summary log's row states waits for the summary log at the version that recorded them.
 
 That wait is not enough by itself, because the next query can land on a staler secondary than the one that answered for the summary log. So the owner also records how many documents its set holds, and the read of the set retries, within the same budget, until it finds them all. A summary log's membership only grows (ADR-0037), so a read that finds the recorded count has found every member.
 
 ### A unique index holds one state per row
 
-A summary log holds one state per row because a unique index refuses a second. The index covers the ledger, the waste record type, the row id and the summary log ids, and a duplicate key surfaces as the existing row-state conflict error. The check validation makes before its write (ADR-0058) still runs, but one state per row no longer depends on what that check reads. ADR-0058's rule for a retry is unchanged. Redelivery and overlapping deliveries of a validate message both reach that check, so no rule about retries could make it safe.
+A summary log holds one state per row because a unique index refuses a second. The index is to be added. It covers the ledger, the waste record type, the row id and the summary log ids, and a duplicate key surfaces as the existing row-state conflict error. The check validation makes before its write (ADR-0058) still runs, but one state per row no longer depends on what that check reads. ADR-0058's rule for a retry is unchanged. Redelivery and overlapping deliveries of a validate message both reach that check, so no rule about retries could make it safe.
+
+The write stores each row separately, so a duplicate key on one row leaves the attempt's other rows stored. Two overlapping deliveries can each store some rows and then both fail on the other's. The summary log then holds one state per row, but from two attempts. The conflict error is not permanent, so the queue redelivers the message, and ADR-0058's retry rule then fails validation permanently because rows already carry the summary log's id. The operator uploads again. The repository no longer promises that a conflict rejects before anything is stored.
 
 ### Submission's stale-file check does not read from the primary
 
 Submission's stale-file check can miss a file submitted moments before. Its fix must not read from the primary. This ADR does not choose how it is fixed.
 
-### Lists and searches accept bounded staleness
+### Reads that no write depends on accept bounded staleness
 
-A list or search that no write depends on waits for no version, so it is as old as the secondary it reads. Examples are an admin list, a CSV export and the overseas site match decisions list. Replication lag bounds its staleness, and nothing enforces a limit on that lag. It was 3 to 4 seconds at worst in the readings above, so a user who has just made a change may not see it in a list for a few seconds.
+A read that no write depends on waits for no version, so it is as old as the secondary it reads. Examples are an admin list, a CSV export and the overseas site match decisions list. A fetch by key is one too, such as an overseas site match decision: straight after it is created, a fetch can answer "not found" for a few seconds, but the create already returned the decision. Replication lag bounds its staleness, and nothing enforces a limit on that lag. It was 3 to 4 seconds at worst in the readings above, so a user who has just made a change may not see it in a list for a few seconds.
 
 ### In-memory adapters lag every write
 
-Every in-memory repository adapter serves its reads from a copy that catches up with its writes later, for inserts as well as updates, through one shared lagging store. A read that expects to see a write it has not waited for then fails any test that runs it against an in-memory adapter. A shared contract test proves that a repository's versioned write is readable, through the shared minimum-version read, at the version the write returns. A repository joins by running it.
+Every in-memory repository adapter serves its reads from a copy of its data, through one shared lagging store, and every write, insert or update, leaves that copy behind. The copy catches up only when a reader waits for a write's version or a test releases it, never after a set delay. A read that expects to see a write it has not waited for then fails any test that runs it against an in-memory adapter, even across a timer or a queue hop. Today's adapters catch up on the next tick, so any wait between the write and the read hides the miss. A shared contract test proves that a repository's versioned write is readable, through the shared minimum-version read, at the version the write returns. A repository joins by running it.
 
 ## Considered alternatives
 
@@ -81,9 +93,9 @@ Every in-memory repository adapter serves its reads from a copy that catches up 
 
 **Read everything from the primary.** This removes lag from every read, at the cost of putting all read load on one node. It leaves the concurrent writes unsafe in the same way, and it leaves the code assuming a consistency that the tests never check. Rejected.
 
-**Use MongoDB causally consistent sessions.** With majority read and write concerns, a causally consistent session reads its own writes on any secondary, and its operation time can be passed across the queue to the command that follows. Each write that a later read depends on, and each read or queued command that depends on it, would then have to carry the session or its operation time. One that is missed fails silently on a lagging secondary, and the in-memory adapters cannot simulate a session, so no test would catch it. A missed version fails a test. Rejected.
+**Use MongoDB causally consistent sessions.** With majority read and write concerns, a causally consistent session reads its own writes on any secondary, and its operation time can be passed across the queue to the command that follows. Every read and write would need majority concerns, every repository port would take a session, and every queued command would carry the cluster and operation times. The versions this ADR waits for are already on the documents that need them, and the organisations adapters already wait for one. Rejected.
 
-**Leave a failed read to the queue's redelivery.** A command that fails on a stale read could be retried by redelivery. The retry meets the same lag, or, as validation's row-state read-back did, finds its own earlier writes and fails permanently. Rejected.
+**Leave a failed read to the queue's redelivery.** A command that fails on a stale read could be retried by redelivery. The retry meets the same lag, or, as validation's row-state read-back did, finds its own earlier writes and fails permanently. Redelivery still follows a wait that times out, but only after the wait. Rejected.
 
 ## Consequences
 
@@ -100,6 +112,8 @@ Every in-memory repository adapter serves its reads from a copy that catches up 
 - **Versions travel from the write to the read.** A versioned write's caller passes the version on, across the queue where the next read is in a command.
 - **Lists can briefly leave out a change the user has just made.**
 - **Tests that relied on seeing a write at once must wait for its version or be rewritten.**
+- **The unique index cannot be built while any summary log holds two states for one row.**
+- **Two overlapping validations can both fail,** leaving the operator to upload again.
 
 ## Out of scope
 
