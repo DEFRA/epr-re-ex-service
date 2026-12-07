@@ -116,8 +116,3 @@ Every in-memory repository adapter serves its reads from a copy of its data, thr
 - **Versions travel from the write to the read.** A versioned write's caller passes the version on, across the queue where the next read is in a command.
 - **Lists can briefly leave out a change the user has just made.**
 - **Tests that relied on seeing a write at once must wait for its version or be rewritten.** The organisations contract test that expects a 404 for a document never seen expects a timeout instead.
-
-## Out of scope
-
-- **A secondary that rejoins minutes behind after a restart,** as one did on 25 November 2026. The 5-second budget does not cover it, and a read that times out fails with a 500. Asking CDP for infrastructure changes is out of scope too.
-- **Whether a waste balance decision can rest on ledger reads older than the fold's head.** That is being checked separately.
