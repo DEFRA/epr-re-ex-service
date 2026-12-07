@@ -25,9 +25,9 @@ epr-backend's MongoDB client reads with the `secondary` read preference, the def
 
 Code that assumes a read sees the latest write fails when the read lands on a lagging secondary:
 
-- **Validation read back the row states it had just written** ([PAE-2348](https://eaflood.atlassian.net/browse/PAE-2348)). It failed when some were missing, and its retry then found the rows already written and failed permanently. Production logs show this six times between 27 October and 3 December 2026, and two of those operators had to upload again.
-- **Submission's stale-file check can miss a file submitted moments before** ([PAE-2233](https://eaflood.atlassian.net/browse/PAE-2233)). The check reads the latest submitted summary log for the registration. If it misses one, the older file is not superseded and commits over the newer one, with nothing logged. The check missed in 10 to 12 runs out of 20 on a three-node replica set with one secondary held behind.
-- **Two deliveries of one validate message can both pass the one-state-per-row check** ([PAE-2350](https://eaflood.atlassian.net/browse/PAE-2350)). Validation reads the row states the summary log already holds, then writes. Nothing stops another attempt writing in between, so both can store a state for the same row, and the credit and the export then see two. This happens on the primary as well as on a secondary.
+- **Validation read back the row states it had just written**. It failed when some were missing, and its retry then found the rows already written and failed permanently. Production logs show this six times between 27 October and 3 December 2026, and two of those operators had to upload again.
+- **Submission's stale-file check can miss a file submitted moments before**. The check reads the latest submitted summary log for the registration. If it misses one, the older file is not superseded and commits over the newer one, with nothing logged. The check missed in 10 to 12 runs out of 20 on a three-node replica set with one secondary held behind.
+- **Two deliveries of one validate message can both pass the one-state-per-row check**. Validation reads the row states the summary log already holds, then writes. Nothing stops another attempt writing in between, so both can store a state for the same row, and the credit and the export then see two. This happens on the primary as well as on a secondary.
 
 Tests did not catch any of these. Every MongoDB test runs against a single server, so a read there always sees the last write. Most in-memory adapters make a write readable at once. The summary logs and organisations adapters lag updates until the next tick, but not inserts.
 
@@ -61,11 +61,11 @@ That wait is not enough by itself, because the next query can land on a staler s
 
 ### A unique index holds one state per row
 
-A summary log holds one state per row because a unique index refuses a second ([PAE-2350](https://eaflood.atlassian.net/browse/PAE-2350)). The index covers the ledger, the waste record type, the row id and the summary log ids, and a duplicate key surfaces as the existing row-state conflict error. The check validation makes before its write (ADR-0058) still runs, but one state per row no longer depends on what that check reads. ADR-0058's rule for a retry is unchanged. Redelivery and overlapping deliveries of a validate message both reach that check, so no rule about retries could make it safe.
+A summary log holds one state per row because a unique index refuses a second. The index covers the ledger, the waste record type, the row id and the summary log ids, and a duplicate key surfaces as the existing row-state conflict error. The check validation makes before its write (ADR-0058) still runs, but one state per row no longer depends on what that check reads. ADR-0058's rule for a retry is unchanged. Redelivery and overlapping deliveries of a validate message both reach that check, so no rule about retries could make it safe.
 
 ### Submission's stale-file check does not read from the primary
 
-Submission's stale-file check ([PAE-2233](https://eaflood.atlassian.net/browse/PAE-2233)) can miss a file submitted moments before. Its fix must not read from the primary. This ADR does not choose how it is fixed.
+Submission's stale-file check can miss a file submitted moments before. Its fix must not read from the primary. This ADR does not choose how it is fixed.
 
 ### Lists and searches accept bounded staleness
 
@@ -77,13 +77,13 @@ Every in-memory repository adapter serves its reads from a copy that catches up 
 
 ## Considered alternatives
 
-**Read from the primary on each path that must see a write (the current fixes).** Each path is found only when it fails in production, because no test shows a missed one. A primary read does not make a check before a write safe either, because two writers can both read before either writes (PAE-2350). Rejected.
+**Read from the primary on each path that must see a write (the current fixes).** Each path is found only when it fails in production, because no test shows a missed one. A primary read does not make a check before a write safe either, because two writers can both read before either writes. Rejected.
 
 **Read everything from the primary.** This removes lag from every read, at the cost of putting all read load on one node. It leaves the concurrent writes unsafe in the same way, and it leaves the code assuming a consistency that the tests never check. Rejected.
 
 **Use MongoDB causally consistent sessions.** With majority read and write concerns, a causally consistent session reads its own writes on any secondary, and its operation time can be passed across the queue to the command that follows. Each write that a later read depends on, and each read or queued command that depends on it, would then have to carry the session or its operation time. One that is missed fails silently on a lagging secondary, and the in-memory adapters cannot simulate a session, so no test would catch it. A missed version fails a test. Rejected.
 
-**Leave a failed read to the queue's redelivery.** A command that fails on a stale read could be retried by redelivery. The retry meets the same lag, or, as PAE-2348 shows, finds its own earlier writes and fails permanently. Rejected.
+**Leave a failed read to the queue's redelivery.** A command that fails on a stale read could be retried by redelivery. The retry meets the same lag, or, as validation's row-state read-back did, finds its own earlier writes and fails permanently. Rejected.
 
 ## Consequences
 
