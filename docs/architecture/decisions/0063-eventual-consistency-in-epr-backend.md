@@ -65,7 +65,7 @@ One shared minimum-version read makes these reads, with the 5-second budget. The
 
 ### An immutable, content-addressed document needs no version
 
-A document whose content never changes once written, and which is identified by that content, carries no version of its own. A summary-log row state is one (ADR-0037): its data never changes, and its list of summary logs only gains entries.
+A document whose content never changes once written, and which is identified by that content, carries no version of its own. A summary-log row state is one (ADR-0037): its data never changes, and its list of summary logs only gains entries. A reader that must see a whole set of such documents has no version to wait for, so how it knows it has the whole set is open.
 
 ### A check that guards a write moves into the write
 
