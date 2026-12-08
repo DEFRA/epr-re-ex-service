@@ -119,7 +119,7 @@ services:
       - cdp-tenant
 
   defra-id-stub:
-    image: defradigital/epr-re-ex-defra-id-stub:0.54.0@sha256:f74663da9112a339e5c8e0372d56b807c25ff281431d95613addb2fbec861105
+    image: defradigital/epr-re-ex-defra-id-stub:0.59.0@sha256:a93d74294a5ae2d4ce2e576880688f925311cf3b4231e73627073e7c872cd183
     ports:
       - '${DEFRA_ID_STUB_PORT:-3200}:3200'
     depends_on:
