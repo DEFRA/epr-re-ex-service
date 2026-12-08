@@ -340,8 +340,7 @@ services:
       WASTE_ORGANISATIONS_API_USERNAME: testuser
       WASTE_ORGANISATIONS_API_PASSWORD: testpassword
       REAPPLY_ACCREDITATION_BASE_URL: https://epr-register-enrol-frontend.dev.cdp-int.defra.cloud
-      REAPPLY_ACCREDITATION_WINDOW_START: "01-01T00:00"
-      REAPPLY_ACCREDITATION_WINDOW_END: "12-31T23:59"
+      MANAGE_LINK_SHOW_FROM: "2026-01-01T00:00"
     networks:
       - cdp-tenant
 
