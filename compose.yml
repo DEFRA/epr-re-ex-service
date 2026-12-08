@@ -339,8 +339,8 @@ services:
       WASTE_ORGANISATIONS_API_URL: http://wire-mock:8080/waste-organisations/organisations
       WASTE_ORGANISATIONS_API_USERNAME: testuser
       WASTE_ORGANISATIONS_API_PASSWORD: testpassword
-      REAPPLY_ACCREDITATION_BASE_URL: https://epr-register-enrol-frontend.dev.cdp-int.defra.cloud
-      MANAGE_LINK_SHOW_FROM: "2026-01-01T00:00"
+      REG_ACCRED_BASE_URL: https://epr-register-enrol-frontend.dev.cdp-int.defra.cloud
+      REG_ACCRED_MANAGE_LINK_SHOW_FROM: "2026-01-01T00:00"
     networks:
       - cdp-tenant
 
