@@ -69,7 +69,7 @@ A document whose content never changes once written, and which is identified by 
 
 ### A check that guards a write moves into the write
 
-A check made by reading before a write is not safe on any node, because two writers can both read before either writes. So the write enforces the check itself, as a conditional write or a unique index, and a read before it can only fail early. Over HTTP, a write carries the ETag of the representation it was based on in `If-Match`, and a stale one gets 412 Precondition Failed.
+A check made by reading before a write is not safe on any node, because two writers can both read before either writes. So the write enforces the check itself, as a conditional write or a unique index, and a read before it can only fail early. Over HTTP, an existing write sends the version it was based on in its body and gets 409 Conflict when stale. A new endpoint sends it in `If-Match` and gets 412 Precondition Failed.
 
 The waste balance ledger works this way today. Its fold reads from a secondary, and a unique index on the ledger slot refuses an append at a slot already taken, so a stale fold costs a slot conflict, never a wrong balance. One state per row in a summary log would be held the same way, by a unique index that refuses a second state, whatever the check before the write saw.
 
