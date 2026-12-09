@@ -99,6 +99,7 @@ A repository port allows a read to miss an earlier write, but does not require i
 
 - **One way to handle lag.** Shared helpers carry it, rather than a choice made for each path.
 - **A missed case fails a test.** The lagging in-memory adapters show it in a test rather than in production.
+- **A naive read after a write fails a test.** Nothing stops code reading straight after its own write. Because the port allows lag, the in-memory adapters lag too, so that mistake fails a test rather than showing up in production.
 - **Reads stay spread across the secondaries.**
 
 ### Negative
