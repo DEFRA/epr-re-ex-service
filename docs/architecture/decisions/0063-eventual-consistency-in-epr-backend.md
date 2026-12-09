@@ -49,7 +49,7 @@ What depends on a read decides which pattern it follows:
 
 ### Do not read back what you have just written
 
-A caller that has just written a document already holds what it wrote. So a write to a versioned document returns its new version, always, and a caller that needs the document reads it at that version. A write that changes many documents, such as flagging reports stale, returns what its caller needs without reading it back. A conditional write that guards another write may return the document as it stood before, which `findOneAndUpdate` gives in the same round trip. The summary logs repository's move to `SUBMITTING` works this way: one conditional write says whether the log existed and whether it was validated, and no read follows that could lag behind it.
+A caller that has just written a document already holds what it wrote. So a write to a versioned document returns its new version, always, and a caller that needs the document reads it at that version. A write that changes many documents, such as flagging reports stale, returns what its caller needs without reading it back. The one exception is a write that is itself a guard, whose answer is whether its condition held: it returns the document as it stood before, which `findOneAndUpdate` gives in the same round trip. That is not a second pattern for versioned writes. The summary logs repository's move to `SUBMITTING` works this way: one conditional write says whether the log existed and whether it was validated, and no read follows that could lag behind it.
 
 ### A read that must see an earlier write waits for its version
 
