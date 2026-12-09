@@ -48,8 +48,7 @@ async function main() {
       enrolmentCount: 1,
       enrolmentRequestCount: 1,
       relationships: [{
-        // Note: stub has a bug where it uses relationshipId as organisationId
-        relationshipId: org.linkedDefraOrganisation.orgId,
+        organisationId: org.linkedDefraOrganisation.orgId,
         organisationName: org.companyDetails?.name || 'Test Organisation',
         relationshipRole: 'Employee'
       }]
