@@ -91,7 +91,7 @@ Every in-memory adapter that stands in for a MongoDB repository serves its reads
 
 **Leave a failed read to the queue's redelivery.** A command that fails on a stale read could be retried by redelivery. The retry meets the same lag, or, as validation's row-state read-back did, finds its own earlier writes and fails permanently. Redelivery still follows a wait that times out, but only after the wait. Rejected.
 
-**Hide the wait behind a write that returns what it wrote.** The repository port would offer a call that writes a document and returns it, and only the MongoDB adapter would wait for its version, so the in-memory adapters would need no lag. That covers only a read in the same call as its write. A read in a later request or a queued command still has to name the version it needs, so the port keeps the versioned read, and the lagging adapters are still what catch a read that forgets it. Nothing stops code calling write and then read separately either. Such a call could sit beside the versioned read for the common case, but it cannot replace it. Rejected.
+**Keep the lag inside the MongoDB adapter.** Lag is a property of MongoDB, so the port could hide it behind a call that writes a document and returns it, with only the MongoDB adapter waiting for the version. The port would then carry no minimum version, and the in-memory adapters would need no lag. But while the port also offers a separate write and read, code can still write and then read without waiting, which is where the current bugs come from. Hiding the lag would move those bugs into the one adapter the tests do not exercise, so they would again be found in production. A read in a later request or a queued command would still have to name the version it needs. This ADR instead makes the port declare that it is eventually consistent, and makes every adapter behave that way, so a test catches code that does not allow for it. A higher-level call could still sit beside the versioned read later. Rejected.
 
 ## Consequences
 
@@ -106,3 +106,4 @@ Every in-memory adapter that stands in for a MongoDB repository serves its reads
 - **A read that must see a write can wait.** It waits up to about 5 seconds, and then fails with a 500.
 - **Versions travel from the write to the read.** A versioned write's caller passes the version on, across the queue where the next read is in a command.
 - **Lists can briefly leave out a change the user has just made.**
+- **The port carries a property of MongoDB.** Callers pass minimum versions, and the in-memory adapters imitate a lag they do not have.
