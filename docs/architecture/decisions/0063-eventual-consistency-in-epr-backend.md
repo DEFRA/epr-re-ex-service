@@ -91,6 +91,8 @@ Every in-memory adapter that stands in for a MongoDB repository serves its reads
 
 **Leave a failed read to the queue's redelivery.** A command that fails on a stale read could be retried by redelivery. The retry meets the same lag, or, as validation's row-state read-back did, finds its own earlier writes and fails permanently. Redelivery still follows a wait that times out, but only after the wait. Rejected.
 
+**Hide the wait behind a write that returns what it wrote.** The repository port would offer a call that writes a document and returns it, and only the MongoDB adapter would wait for its version, so the in-memory adapters would need no lag. That covers only a read in the same call as its write. A read in a later request or a queued command still has to name the version it needs, so the port keeps the versioned read, and the lagging adapters are still what catch a read that forgets it. Nothing stops code calling write and then read separately either. Such a call could sit beside the versioned read for the common case, but it cannot replace it. Rejected.
+
 ## Consequences
 
 ### Positive
