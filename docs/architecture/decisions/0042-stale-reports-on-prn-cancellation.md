@@ -4,7 +4,7 @@ Date: 2026-07-13
 
 ## Status
 
-Proposed
+Proposed. Qualified by [ADR-0063](./0063-eventual-consistency-in-epr-backend.md): the operator's next page load reads a secondary and may not show the flag for a few seconds. A write from that page still fails, because setting the flag moves the report's version, but for those few seconds it fails as a plain version conflict rather than with the stale error.
 
 ## Context
 
