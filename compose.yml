@@ -119,7 +119,7 @@ services:
       - cdp-tenant
 
   defra-id-stub:
-    image: defradigital/epr-re-ex-defra-id-stub:0.54.0@sha256:f74663da9112a339e5c8e0372d56b807c25ff281431d95613addb2fbec861105
+    image: defradigital/epr-re-ex-defra-id-stub:0.59.0@sha256:a93d74294a5ae2d4ce2e576880688f925311cf3b4231e73627073e7c872cd183
     ports:
       - '${DEFRA_ID_STUB_PORT:-3200}:3200'
     depends_on:
@@ -314,11 +314,11 @@ services:
       APP_BASE_URL: http://localhost:${FRONTEND_PORT:-3000}
       AWS_EMF_ENVIRONMENT: Local
       AWS_EMF_NAMESPACE: epr-frontend
-      ENABLE_METRICS: ${ENABLE_METRICS:-true}
       DEFRA_ID_CLIENT_ID: ${DEFRA_ID_CLIENT_ID:-63983fc2-cfff-45bb-8ec2-959e21062b9a}
       DEFRA_ID_CLIENT_SECRET: ${DEFRA_ID_CLIENT_SECRET:-test_value}
       DEFRA_ID_OIDC_WELL_KNOWN_URL: ${DEFRA_ID_OIDC_WELL_KNOWN_URL:-http://defra-id-stub:3200/epr-re-ex-defra-id-stub/.well-known/openid-configuration}
       DEFRA_ID_SERVICE_ID: ${DEFRA_ID_SERVICE_ID:-d7d72b79-9c62-ee11-8df0-000d3adf7047}
+      ENABLE_METRICS: ${ENABLE_METRICS:-true}
       ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-clientId}
       ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-test}
       ENTRA_OIDC_WELL_KNOWN_URL: ${ENTRA_OIDC_WELL_KNOWN_URL:-http://entra-stub:3010/.well-known/openid-configuration}
@@ -330,18 +330,17 @@ services:
       NODE_ENV: development
       PORT: 3000
       REDIS_HOST: redis
+      REG_ACCRED_BASE_URL: ${REG_ACCRED_BASE_URL:-https://epr-register-enrol-frontend.dev.cdp-int.defra.cloud}
+      REG_ACCRED_MANAGE_LINK_SHOW_FROM: "${REG_ACCRED_MANAGE_LINK_SHOW_FROM:-2026-01-01T00:00}"
       SATISFACTION_SURVEY_PRN_URL: ${SATISFACTION_SURVEY_PRN_URL:-}
       SATISFACTION_SURVEY_REPORT_URL: ${SATISFACTION_SURVEY_REPORT_URL:-}
       SATISFACTION_SURVEY_SUMMARY_LOG_URL: ${SATISFACTION_SURVEY_SUMMARY_LOG_URL:-}
       SESSION_CACHE_ENGINE: ${SESSION_CACHE_ENGINE:-memory}
       USE_SINGLE_INSTANCE_CACHE: true
-      WASTE_ORGANISATIONS_API_USE_INMEMORY: ${WASTE_ORGANISATIONS_API_USE_INMEMORY:-false}
+      WASTE_ORGANISATIONS_API_PASSWORD: testpassword
       WASTE_ORGANISATIONS_API_URL: http://wire-mock:8080/waste-organisations/organisations
       WASTE_ORGANISATIONS_API_USERNAME: testuser
-      WASTE_ORGANISATIONS_API_PASSWORD: testpassword
-      REAPPLY_ACCREDITATION_BASE_URL: https://epr-register-enrol-frontend.dev.cdp-int.defra.cloud
-      REAPPLY_ACCREDITATION_WINDOW_START: "01-01T00:00"
-      REAPPLY_ACCREDITATION_WINDOW_END: "12-31T23:59"
+      WASTE_ORGANISATIONS_API_USE_INMEMORY: ${WASTE_ORGANISATIONS_API_USE_INMEMORY:-false}
     networks:
       - cdp-tenant
 
