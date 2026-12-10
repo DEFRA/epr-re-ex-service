@@ -3790,12 +3790,127 @@
       "type": "stat"
     },
     {
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cc080e90-24cc-4caf-ab5b-a71159c46702"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 72
+      },
+      "id": 46,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": ["sum"],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cc080e90-24cc-4caf-ab5b-a71159c46702"
+          },
+          "dimensions": {
+            "processingType": ["*"]
+          },
+          "label": "Linked rows · ${PROP('Dim.processingType')}",
+          "matchExact": false,
+          "metricEditorMode": 0,
+          "metricName": "summaryLog.linkedRows",
+          "metricQueryType": 0,
+          "namespace": "epr-backend",
+          "period": "",
+          "queryMode": "Metrics",
+          "refId": "A",
+          "region": "default",
+          "statistic": "Sum"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cc080e90-24cc-4caf-ab5b-a71159c46702"
+          },
+          "dimensions": {
+            "errorCode": ["*"],
+            "processingType": ["*"]
+          },
+          "label": "Rejected · ${PROP('Dim.errorCode')} · ${PROP('Dim.processingType')}",
+          "matchExact": false,
+          "metricEditorMode": 0,
+          "metricName": "summaryLog.linkedRows.rejected",
+          "metricQueryType": 0,
+          "namespace": "epr-backend",
+          "period": "",
+          "queryMode": "Metrics",
+          "refId": "B",
+          "region": "default",
+          "statistic": "Sum"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cc080e90-24cc-4caf-ab5b-a71159c46702"
+          },
+          "dimensions": {
+            "processingType": ["*"]
+          },
+          "label": "Affected later-year rows · ${PROP('Dim.processingType')}",
+          "matchExact": false,
+          "metricEditorMode": 0,
+          "metricName": "summaryLog.affectedLaterYearRows",
+          "metricQueryType": 0,
+          "namespace": "epr-backend",
+          "period": "",
+          "queryMode": "Metrics",
+          "refId": "C",
+          "region": "default",
+          "statistic": "Sum"
+        }
+      ],
+      "title": "Cross-year links",
+      "type": "stat",
+      "description": "Per upload: rows giving a previous-year row ID, linked rows rejected by error code, and submitted later-year rows that an upload changes (ADR-0060, ADR-0062)"
+    },
+    {
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 72
+        "y": 81
       },
       "id": 31,
       "panels": [],
@@ -3862,7 +3977,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 73
+        "y": 82
       },
       "id": 33,
       "options": {
@@ -4025,7 +4140,7 @@
         "h": 7,
         "w": 6,
         "x": 12,
-        "y": 73
+        "y": 82
       },
       "id": 32,
       "options": {
@@ -4158,7 +4273,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 80
+        "y": 89
       },
       "id": 5,
       "panels": [],
@@ -4225,7 +4340,7 @@
         "h": 7,
         "w": 16,
         "x": 0,
-        "y": 81
+        "y": 90
       },
       "id": 8,
       "options": {
@@ -4388,7 +4503,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 81
+        "y": 90
       },
       "id": 14,
       "options": {
@@ -4572,7 +4687,7 @@
         "h": 7,
         "w": 16,
         "x": 0,
-        "y": 88
+        "y": 97
       },
       "id": 6,
       "options": {
@@ -4706,7 +4821,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 88
+        "y": 97
       },
       "id": 16,
       "options": {
