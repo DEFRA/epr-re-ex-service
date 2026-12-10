@@ -42,10 +42,10 @@ gantt
         Registered-only           :active, 2027-01-01, 2027-03-20
 ```
 
-| Window                              | Linked rows                                                                                                                                                           |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Before the previous year's deadline | Supply only the export and overseas columns, and may not change a value the 2026 row already holds. Corrections go on the 2026 row and supersede in-flight 2027 logs. |
-| After the deadline                  | Overrides on the linked row ([PAE-2107](https://eaflood.atlassian.net/browse/PAE-2107)): out of scope                                                                 |
+| Window                              | Linked rows                                                                                                                                                                                                          |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Before the previous year's deadline | Supply only the export and overseas columns and the record-keeping columns no report reads, and may not change a value the 2026 row already holds. Corrections go on the 2026 row and supersede in-flight 2027 logs. |
+| After the deadline                  | Overrides on the linked row ([PAE-2107](https://eaflood.atlassian.net/browse/PAE-2107)): out of scope                                                                                                                |
 
 ## What changes
 
