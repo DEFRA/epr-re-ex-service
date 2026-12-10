@@ -6,11 +6,13 @@ Date: 2025-10-07
 
 Approved
 
-Extended by [17. Decouple spreadsheet data extraction from layout using markers](0017-decouple-spreadsheet-data-extraction-from-layout-using-markers.md)
+Extended by
+[17. Decouple spreadsheet data extraction from layout using markers](0017-decouple-spreadsheet-data-extraction-from-layout-using-markers.md)
 
 ## Context
 
-Registered users provide Summary Log files as Excel spreadsheets via CDP Uploader (which performs virus scanning before publishing files to S3 for EPR team processing).
+Registered users provide Summary Log files as Excel spreadsheets via CDP Uploader (which performs
+virus scanning before publishing files to S3 for EPR team processing).
 
 Each spreadsheet contains multiple worksheets with one or more data "sections":
 
@@ -23,11 +25,13 @@ Each spreadsheet contains multiple worksheets with one or more data "sections":
 - Sent on tab
   - Section 5: Sent on
 
-The implication is that we need the ability to read specific cell ranges across multiple sheets, with some sections being critical for validation and storage.
+The implication is that we need the ability to read specific cell ranges across multiple sheets,
+with some sections being critical for validation and storage.
 
 We need to:
 
-- Create a worker thread for parsing to avoid blocking the main thread with CPU-intensive operations on potentially large files
+- Create a worker thread for parsing to avoid blocking the main thread with CPU-intensive operations
+  on potentially large files
 - Within the worker thread:
   - Retrieve the binary file from S3
   - Parse the spreadsheet contents

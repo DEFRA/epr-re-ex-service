@@ -1,7 +1,7 @@
 # EPR Frontend Page Navigation
 
-> [!NOTE]
-> This document provides a comprehensive overview of the EPR Frontend application's page structure and navigation flows.
+> [!NOTE] This document provides a comprehensive overview of the EPR Frontend application's page
+> structure and navigation flows.
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -21,7 +21,9 @@
 
 ## Overview
 
-The EPR Frontend is a Hapi.js application that provides the user interface for the Extended Producer Responsibility (EPR) service. Users authenticate via Defra ID (OIDC) and can then manage their organisations, view accreditations, and upload summary logs.
+The EPR Frontend is a Hapi.js application that provides the user interface for the Extended Producer
+Responsibility (EPR) service. Users authenticate via Defra ID (OIDC) and can then manage their
+organisations, view accreditations, and upload summary logs.
 
 ## All Routes
 
@@ -171,7 +173,8 @@ The "Start now" button destination is determined dynamically based on authentica
 
 1. Validate `organisationId` in payload
 2. If validation fails → re-render form with error
-3. If validation passes → call `linkOrganisation()` API → redirect to `/organisations/{organisationId}`
+3. If validation passes → call `linkOrganisation()` API → redirect to
+   `/organisations/{organisationId}`
 
 ### Summary Log Processing States
 

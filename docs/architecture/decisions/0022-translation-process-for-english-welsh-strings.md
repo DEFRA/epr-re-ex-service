@@ -10,15 +10,20 @@ Accepted
 
 ### Current Setup
 
-The application uses JSON locale files (`en.json` and `cy.json`) to store translated strings across different namespaces (typically corresponding to feature folders under `src/server/**`).
+The application uses JSON locale files (`en.json` and `cy.json`) to store translated strings across
+different namespaces (typically corresponding to feature folders under `src/server/**`).
 
-Currently, the translation process is manual. To move toward a structured and partially automated workflow, we need to define how untranslated or updated strings are sent to translators and how completed translations are brought back into the codebase.
+Currently, the translation process is manual. To move toward a structured and partially automated
+workflow, we need to define how untranslated or updated strings are sent to translators and how
+completed translations are brought back into the codebase.
 
-We also need to ensure consistency between English and Welsh locale files by validating that both exist and contain matching keys.
+We also need to ensure consistency between English and Welsh locale files by validating that both
+exist and contain matching keys.
 
 ### Current Translation Validation
 
-The project currently uses **`@lingual/i18n-check`** for basic translation validation, but it has limitations:
+The project currently uses **`@lingual/i18n-check`** for basic translation validation, but it has
+limitations:
 
 - Manual process requiring separate script execution
 - No automated key extraction from source code
@@ -27,18 +32,20 @@ The project currently uses **`@lingual/i18n-check`** for basic translation valid
 
 ### Translation Format and Delivery
 
-The translation team accepts **Excel** files as standard.
-Data can be sent via email to the contact to pass it on to the translation team.
+The translation team accepts **Excel** files as standard. Data can be sent via email to the contact
+to pass it on to the translation team.
 
 ---
 
 ## Decision
 
-We will implement an automated translation workflow using **i18next-cli** with a custom Nunjucks plugin, combined with Excel-based export/import scripts.
+We will implement an automated translation workflow using **i18next-cli** with a custom Nunjucks
+plugin, combined with Excel-based export/import scripts.
 
 ### Why i18next-cli Replaces @lingual/i18n-check
 
-i18next-cli provides comprehensive translation management capabilities that make `@lingual/i18n-check` redundant:
+i18next-cli provides comprehensive translation management capabilities that make
+`@lingual/i18n-check` redundant:
 
 **i18next-cli provides:**
 
@@ -49,13 +56,15 @@ i18next-cli provides comprehensive translation management capabilities that make
 - Detection of missing/extra keys
 - Plugin system for custom file formats (Nunjucks)
 
-By adopting i18next-cli, we consolidate translation extraction, validation, and reporting into a single tool with a modern plugin architecture.
+By adopting i18next-cli, we consolidate translation extraction, validation, and reporting into a
+single tool with a modern plugin architecture.
 
 ### Solution Components
 
 #### 1. Automated Key Extraction: i18next-cli + Custom Plugin
 
-**i18next-cli** provides automated extraction of translation keys from source code with built-in commands:
+**i18next-cli** provides automated extraction of translation keys from source code with built-in
+commands:
 
 - **`extract`** - Scans source code for translation keys and updates JSON files in place
   - Adds newly discovered keys to translation files

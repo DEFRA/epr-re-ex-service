@@ -4,10 +4,10 @@ Date: 2026-09-04
 
 ## Status
 
-Proposed. Amends [ADR-0044](./0044-registration-and-accreditation-validity-and-status-rules.md).
-Its entitlement rules and a registration's `validFrom` stand. An accreditation's `validFrom` and
-`validTo` are replaced by a scheme `year`. Its transition table does not survive, nor do rules 4
-and 5, which define a change's effective date as the moment it was recorded. Whether reinstating a
+Proposed. Amends [ADR-0044](./0044-registration-and-accreditation-validity-and-status-rules.md). Its
+entitlement rules and a registration's `validFrom` stand. An accreditation's `validFrom` and
+`validTo` are replaced by a scheme `year`. Its transition table does not survive, nor do rules 4 and
+5, which define a change's effective date as the moment it was recorded. Whether reinstating a
 registration revives its force-cancelled accreditation is an open question below.
 
 ## Context
@@ -16,34 +16,33 @@ Classification asks one question of an accreditation, over and over: **on the da
 received, what was the operator's status?** It asks with a calendar date, because that is all a
 summary-log row carries.
 
-What we hold to answer it is a status history: an append-only list of changes, each stamped with
-the moment it was recorded. That is the right shape for an audit trail. It is the wrong shape for a
-statement of what was true on each day, and we use it as both. Four problems follow, all live
-today.
+What we hold to answer it is a status history: an append-only list of changes, each stamped with the
+moment it was recorded. That is the right shape for an audit trail. It is the wrong shape for a
+statement of what was true on each day, and we use it as both. Four problems follow, all live today.
 
 **A change is recorded when it is actioned, not when it takes effect.** An entry's `updatedAt` is
-always the moment of the write, and there is nowhere to put an effective date. ADR-0044 works
-around the gap twice: approval carries a separate `validFrom` (rule 3), while suspension and
-cancellation are declared to take effect from their recording timestamp (rules 4 and 5). When a
-regulator tells us about something that happened last month, we cannot record it truthfully.
+always the moment of the write, and there is nowhere to put an effective date. ADR-0044 works around
+the gap twice: approval carries a separate `validFrom` (rule 3), while suspension and cancellation
+are declared to take effect from their recording timestamp (rules 4 and 5). When a regulator tells
+us about something that happened last month, we cannot record it truthfully.
 
-**So correcting the past means editing the past.** PAE-1809 lets an admin rewrite `statusHistory`
-in place: any entry's `updatedAt`, and the `status` of any entry after the first. The edit is
-guarded, but the guards permit rewriting an entry to match its neighbour. A historical suspension
-can be removed from the record itself, with only the system log holding what it said before.
+**So correcting the past means editing the past.** PAE-1809 lets an admin rewrite `statusHistory` in
+place: any entry's `updatedAt`, and the `status` of any entry after the first. The edit is guarded,
+but the guards permit rewriting an entry to match its neighbour. A historical suspension can be
+removed from the record itself, with only the system log holding what it said before.
 
 **The history has finer resolution than the question.** Two changes on one day are distinct in the
 history, but the question can see only one of them. The comparison is also wrong.
 `isSuspendedOrCancelledAtDate` compares an entry's millisecond `updatedAt` against midnight on the
 load date, so a suspension recorded at 14:22 on 15 March does not apply to loads dated 15 March.
-Every suspension and cancellation takes effect the day after it is actioned, which contradicts
-rules 4 and 5.
+Every suspension and cancellation takes effect the day after it is actioned, which contradicts rules
+4 and 5.
 
 **No single value answers the question, so consumers answer it differently.** ADR-0044 has to tell
 consumers to combine the validity window with the status history, and at least five predicates now
-do so. They disagree in production. The submit-time classifier and the credited-tonnage report let
-a cancelled accreditation keep the window it held while it was live. `live-classified-row-states`
-and the CSV export treat anything not approved or suspended as unaccredited. So the same rows are
+do so. They disagree in production. The submit-time classifier and the credited-tonnage report let a
+cancelled accreditation keep the window it held while it was live. `live-classified-row-states` and
+the CSV export treat anything not approved or suspended as unaccredited. So the same rows are
 credited when they are submitted and reported as not applicable when they are read back.
 
 ## Decision
@@ -56,9 +55,9 @@ read from, and it is where "what was true on date D" is read from. Split it acro
 3. **The timeline** is a projection from the events, with one status per day. It is what
    classification reads.
 
-Two things carry the decision. The events are the audit trail, and the timeline is a projection
-from them, never written directly and with no second input. The shapes of the commands and of the
-events are left open.
+Two things carry the decision. The events are the audit trail, and the timeline is a projection from
+them, never written directly and with no second input. The shapes of the commands and of the events
+are left open.
 
 ### Commands
 
@@ -67,21 +66,21 @@ established. "Set this record to this state for this period" is one plausible sh
 
 **A period-shaped command does not imply a period-shaped representation.** A regulator can say
 "suspended for March" while the timeline holds only `2026-03-01: suspended` and
-`2026-04-01: approved`. The `to` lives in the asking and never in the representation, where it
-would let gaps and overlaps be written down.
+`2026-04-01: approved`. The `to` lives in the asking and never in the representation, where it would
+let gaps and overlaps be written down.
 
 ### Events
 
-A command produces one or more events. Their shape follows the commands, and they may carry far
-more than a bare status change. The projection needs four things of them whatever shape they take:
+A command produces one or more events. Their shape follows the commands, and they may carry far more
+than a bare status change. The projection needs four things of them whatever shape they take:
 
 - **They are append-only and never rewritten.**
-- **They carry who, when and why.** Today `updatedBy` is in the schema but nothing populates it,
-  and there is no reason field.
-- **They say when a change takes effect separately from when it was recorded.** A correction is
-  then a new event with an earlier effective date, and nothing already written is touched.
-- **They have a deterministic order of recording,** because two events can claim the same
-  effective date.
+- **They carry who, when and why.** Today `updatedBy` is in the schema but nothing populates it, and
+  there is no reason field.
+- **They say when a change takes effect separately from when it was recorded.** A correction is then
+  a new event with an earlier effective date, and nothing already written is touched.
+- **They have a deterministic order of recording,** because two events can claim the same effective
+  date.
 
 One shape that satisfies all four, by way of illustration only:
 
@@ -133,9 +132,9 @@ effect on classification, which only asks about dates within the year.
 **Whatever a consumer reads has to be what the events say, every time it is read.**
 [ADR-0047](./0047-reconcile-stale-prn-projections.md) exists because a stored projection healed
 itself only for records that kept changing. A status timeline is dormant by construction: a
-cancelled accreditation stops receiving events but is read for years. Deriving the timeline
-wherever it is read cannot drift. Anything else is an optimisation, and ADR-0047 sets out what an
-argument for one has to carry.
+cancelled accreditation stops receiving events but is read for years. Deriving the timeline wherever
+it is read cannot drift. Anything else is an optimisation, and ADR-0047 sets out what an argument
+for one has to carry.
 
 ### Validity dates
 
@@ -203,8 +202,8 @@ This is a question about what an appeal should mean, not about how to model it.
 
 ### Positive
 
-- Classification reads one value from one place, at the resolution the question is asked in, and
-  the five divergent readers can be reconciled onto it.
+- Classification reads one value from one place, at the resolution the question is asked in, and the
+  five divergent readers can be reconciled onto it.
 - A retrospective correction is an ordinary event, and never edits what was recorded.
 - Gaps, overlaps, duplicate days and a current status that disagrees with the history become
   unrepresentable rather than guarded against.
@@ -231,5 +230,5 @@ This is a question about what an appeal should mean, not about how to model it.
   is intended to reconcile. Rejected, and retained as a point-in-time record
 - [ADR-0034](./0034-multi-year-accreditation-model.md) — one accreditation per scheme year, so one
   timeline per accreditation
-- [ADR-0047](./0047-reconcile-stale-prn-projections.md) — what happens when a projection is not
-  kept in step with its source
+- [ADR-0047](./0047-reconcile-stale-prn-projections.md) — what happens when a projection is not kept
+  in step with its source

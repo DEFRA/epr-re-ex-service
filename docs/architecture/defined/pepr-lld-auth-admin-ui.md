@@ -1,7 +1,6 @@
 # pEPR: Low level design - Admin UI Authentication & Authorisation
 
-> [!WARNING]
-> This document is a work in progress and is subject to change.
+> [!WARNING] This document is a work in progress and is subject to change.
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -21,7 +20,8 @@
 
 ## Overview
 
-The Admin UI service is only accessible to users on the Defra internal network - a landing page is accessible without requiring the user to be signed in.
+The Admin UI service is only accessible to users on the Defra internal network - a landing page is
+accessible without requiring the user to be signed in.
 
 Access to the functional parts of the service are protected as follows
 
@@ -32,7 +32,9 @@ Access to the functional parts of the service are protected as follows
   - The service internally maps the user to one or more _user groups_
 - **Role based access control (RBAC)** permits access to a specific user groups on a per page basis
 
-For a practical guide to how authentication is implemented in code (including key libraries, file locations, and local development setup) see the [Authentication section in the admin frontend's CONTRIBUTING.md](https://github.com/DEFRA/epr-re-ex-admin-frontend/blob/main/CONTRIBUTING.md#authentication).
+For a practical guide to how authentication is implemented in code (including key libraries, file
+locations, and local development setup) see the
+[Authentication section in the admin frontend's CONTRIBUTING.md](https://github.com/DEFRA/epr-re-ex-admin-frontend/blob/main/CONTRIBUTING.md#authentication).
 
 ## User groups
 
@@ -41,7 +43,8 @@ The user groups are
 1. `service maintainers`
 1. `regulators`
 
-See [HLD](pepr-hld.md#who-is-using-this-service) for a description of the roles/responsibilities of these user groups
+See [HLD](pepr-hld.md#who-is-using-this-service) for a description of the roles/responsibilities of
+these user groups
 
 ## Sign in
 
@@ -58,14 +61,16 @@ The AAD sign-in URL is
 - `tenantId` = a "tenant" set up within Entra ID
   - Use "DefraDev" tenant to sign in to our app in `local|dev|test` environments
   - Use "Defra" tenant to sign in to our app in `prod` environment
-- `clientId` = an identifier for "our app" - this is known to AAD, ie has been created in Entra ID within the specific tenant
-  - A shared value is used across the `local`, `dev` and `test` environments (as configured in the "DefraDev" tenant)
+- `clientId` = an identifier for "our app" - this is known to AAD, ie has been created in Entra ID
+  within the specific tenant
+  - A shared value is used across the `local`, `dev` and `test` environments (as configured in the
+    "DefraDev" tenant)
   - Another value is used in the `prod` environment (as configured in the "Defra" tenant)
 
 ### Sign in user journey
 
-> [!NOTE]
-> This represents the initial (simplest) journey being built - it is expecteded to change in future iterations to provide an improved user experience
+> [!NOTE] This represents the initial (simplest) journey being built - it is expecteded to change in
+> future iterations to provide an improved user experience
 
 ```mermaid
 flowchart TD;
@@ -94,7 +99,8 @@ flowchart TD;
 
 ### Sign in AAD flow
 
-The interaction between the service and AAD is orchestrated using `@hapi/bell` and `@hapi/cookie` plugins
+The interaction between the service and AAD is orchestrated using `@hapi/bell` and `@hapi/cookie`
+plugins
 
 ```mermaid
 sequenceDiagram
@@ -167,7 +173,8 @@ flowchart TD;
 
 ### Sign out AAD flow
 
-Pressing the sign out button takes the user to `/auth/sign-out` which orchestrates the sign-out flow (and clears data setup and read by the `@hapi/bell` and `@hapi/cookie` plugins during sign in).
+Pressing the sign out button takes the user to `/auth/sign-out` which orchestrates the sign-out flow
+(and clears data setup and read by the `@hapi/bell` and `@hapi/cookie` plugins during sign in).
 
 ```mermaid
 sequenceDiagram
@@ -192,12 +199,17 @@ U->>router: GET /{redirectUrl}
 
 ## Session management
 
-An object with user session details is created and saved to server-side storage on a successful sign-in and removed on sign-out.
+An object with user session details is created and saved to server-side storage on a successful
+sign-in and removed on sign-out.
 
-The `@hapi/yar` plugin is used to manage those sessions and link them to the corresponding session cookies. `@hapi/yar` delegates the actual storage functionality to the `@hapi/catbox` plugin which is configured to use Redis for server-side storage.
+The `@hapi/yar` plugin is used to manage those sessions and link them to the corresponding session
+cookies. `@hapi/yar` delegates the actual storage functionality to the `@hapi/catbox` plugin which
+is configured to use Redis for server-side storage.
 
-During sign-in, the user session is created when `/auth/callback` is called, using the information in the auth token received from AAD.
+During sign-in, the user session is created when `/auth/callback` is called, using the information
+in the auth token received from AAD.
 
-`@hapi/cookie` ensures the user session information is available as context in every successive request to Admin UI when a user is authenticated.
+`@hapi/cookie` ensures the user session information is available as context in every successive
+request to Admin UI when a user is authenticated.
 
 During sign-out, the user session is removed when `/auth/sign-out` is called.

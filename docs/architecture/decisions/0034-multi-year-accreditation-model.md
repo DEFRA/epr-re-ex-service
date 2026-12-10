@@ -8,13 +8,14 @@ Accepted
 
 ## Context
 
-Operators apply for accreditation via DEFRA forms each year. The re-ex service currently stores accreditations as a
-sub-document array on the organisation (`org.accreditations[]`), with each registration pointing to a single
-accreditation via `registration.accreditationId`.
+Operators apply for accreditation via DEFRA forms each year. The re-ex service currently stores
+accreditations as a sub-document array on the organisation (`org.accreditations[]`), with each
+registration pointing to a single accreditation via `registration.accreditationId`.
 
-For 2027, the same registration will need both a 2026 accreditation (already in the local `epr-organisations` MongoDB
-collection) and a new 2027 accreditation. The 2027 accreditations will be owned by a new registration service, not
-submitted through the existing DEFRA forms → epr-backend pipeline.
+For 2027, the same registration will need both a 2026 accreditation (already in the local
+`epr-organisations` MongoDB collection) and a new 2027 accreditation. The 2027 accreditations will
+be owned by a new registration service, not submitted through the existing DEFRA forms → epr-backend
+pipeline.
 
 ### Accreditation sub-document fields used (`accreditations[]`)
 
@@ -43,8 +44,10 @@ Fields written by forms migration but **never read** by application logic: `orgN
 
 These two concerns are addressed separately:
 
-1. **Multi-year model** — how to represent accreditations from multiple scheme years within `epr-organisations`
-2. **2027 ingestion** — how to bring 2027 accreditations from the new registration service into epr-backend
+1. **Multi-year model** — how to represent accreditations from multiple scheme years within
+   `epr-organisations`
+2. **2027 ingestion** — how to bring 2027 accreditations from the new registration service into
+   epr-backend
 
 The sections below cover each in turn.
 
@@ -81,8 +84,8 @@ Each accreditation sub-doc gains two fields:
 - `registrationId: string` — back-reference to the owning registration
 
 `registration.accreditationId` is removed. To list all accreditations for a registration, filter
-`org.accreditations[]` where `registrationId == reg.id`. Adding a 2027 accreditation means pushing
-a new sub-doc — no change to the registration document. Year-scope the duplicate-approval guard
+`org.accreditations[]` where `registrationId == reg.id`. Adding a 2027 accreditation means pushing a
+new sub-doc — no change to the registration document. Year-scope the duplicate-approval guard
 (currently keyed on `wasteProcessingType + material + postcode`) to also include `year`.
 
 Migration: back-populate `year` + `registrationId` on all 2026 accreditation sub-docs; remove
@@ -127,7 +130,8 @@ Migration: convert every `registration.accreditationId: "id"` to
 **Cons:**
 
 - Migration required on all registration documents
-- All callers reading `registration.accreditationId` must switch to `registration.accreditations[year]`
+- All callers reading `registration.accreditationId` must switch to
+  `registration.accreditations[year]`
 - Map key type (string vs number) must be standardised and enforced at write time
 
 ---
@@ -145,57 +149,56 @@ accreditation, so it is listed for completeness only and is not a valid candidat
 
 ### Part 2 — 2027 accreditation ingestion
 
-The new registration service owns 2027 accreditations. Options A and B persist a local copy;
-they share a common sync concern addressed first.
+The new registration service owns 2027 accreditations. Options A and B persist a local copy; they
+share a common sync concern addressed first.
 
 #### Sync mechanisms (Options A and B only)
 
 Two ways to keep a local copy current:
 
-- **SQS events** — registration service publishes domain events to SNS; epr-backend's existing
-  SQS consumer (`src/server/queue-consumer/`) processes them. Fits the established pattern; no
-  new inbound endpoint required.
+- **SQS events** — registration service publishes domain events to SNS; epr-backend's existing SQS
+  consumer (`src/server/queue-consumer/`) processes them. Fits the established pattern; no new
+  inbound endpoint required.
 
-- **Webhook** — registration service POSTs change notifications to `POST /internal/accreditations/notify`.
-  Simpler for the registration service team; adds an inbound route on our side.
+- **Webhook** — registration service POSTs change notifications to
+  `POST /internal/accreditations/notify`. Simpler for the registration service team; adds an inbound
+  route on our side.
 
-Both result in the same local store; the choice is an operational / team coordination decision
-and can be deferred.
+Both result in the same local store; the choice is an operational / team coordination decision and
+can be deferred.
 
 ---
 
 #### Option A — Persist in `epr-organisations.accreditations[]`
 
-On sync event: write 2027 accreditation as a new sub-doc on the organisation document.
-Reads use the existing organisations repository unchanged.
+On sync event: write 2027 accreditation as a new sub-doc on the organisation document. Reads use the
+existing organisations repository unchanged.
 
-**Pros:** no new collection; read path is unchanged for all existing callers.
-**Cons:** org document grows with each year; 2027 data co-located with mutable 2026 data —
-the re-ex service must explicitly enforce read-only access for 2027 sub-docs. Options B and C
-do not have this problem.
+**Pros:** no new collection; read path is unchanged for all existing callers. **Cons:** org document
+grows with each year; 2027 data co-located with mutable 2026 data — the re-ex service must
+explicitly enforce read-only access for 2027 sub-docs. Options B and C do not have this problem.
 
 ---
 
 #### Option B — Persist in a new `epr-accreditations` collection
 
-On sync event: write to a standalone collection indexed on `(registrationId, year)`.
-The accreditations module queries it directly.
+On sync event: write to a standalone collection indexed on `(registrationId, year)`. The
+accreditations module queries it directly.
 
-**Pros:** clean separation; org documents stay lean; 2027 data naturally isolated from
-re-ex write paths — no read-only guard needed.
-**Cons:** new collection to index and back up; read path changes for year-spanning queries.
+**Pros:** clean separation; org documents stay lean; 2027 data naturally isolated from re-ex write
+paths — no read-only guard needed. **Cons:** new collection to index and back up; read path changes
+for year-spanning queries.
 
 ---
 
 #### Option C — On-demand fetch from registration service
 
-No local copy. At read time, call the registration service REST API with `registrationId`.
-2026 data continues to come from the local organisations repository.
+No local copy. At read time, call the registration service REST API with `registrationId`. 2026 data
+continues to come from the local organisations repository.
 
-**Pros:** no sync infrastructure; registration service is single source of truth for 2027;
-2027 data never enters re-ex write paths.
-**Cons:** latency on every 2027 read; runtime dependency (needs circuit breaker / fallback);
-REST contract must be agreed before implementation.
+**Pros:** no sync infrastructure; registration service is single source of truth for 2027; 2027 data
+never enters re-ex write paths. **Cons:** latency on every 2027 read; runtime dependency (needs
+circuit breaker / fallback); REST contract must be agreed before implementation.
 
 ---
 
@@ -204,9 +207,9 @@ REST contract must be agreed before implementation.
 Regardless of option, introduce `src/accreditations/` following the existing hexagonal pattern
 (`src/*/port.js` + adapter plugins).
 
-**The module can be implemented now, before 2027 data is available.** The initial adapter
-wraps existing 2026 lookups only. When the registration service is ready, the adapter is
-extended or swapped without touching any application code.
+**The module can be implemented now, before 2027 data is available.** The initial adapter wraps
+existing 2026 lookups only. When the registration service is ready, the adapter is extended or
+swapped without touching any application code.
 
 #### Accreditation type
 
@@ -254,11 +257,11 @@ Promise < Accreditation[] >
 
 #### Adapter phases
 
-- **Phase 1 (now)** — reads 2026 data only from local organisations repository. Ships before
-  the registration service is ready.
+- **Phase 1 (now)** — reads 2026 data only from local organisations repository. Ships before the
+  registration service is ready.
 - **Phase 2 (Option C)** — calls `fetch-json.js` for 2027, merges with local 2026 read.
-- **Phase 3 (optional)** — if live-call latency is unacceptable, switch to an Option A or B
-  adapter backed by a locally synced store. Port interface unchanged throughout.
+- **Phase 3 (optional)** — if live-call latency is unacceptable, switch to an Option A or B adapter
+  backed by a locally synced store. Port interface unchanged throughout.
 
 ---
 
@@ -272,8 +275,8 @@ optional. 2026 sub-docs and registration documents remain untouched: the Phase 1
 
 **Rationale.** This is the lowest-risk delivery path. Adding `registrationId` and `year` to the
 existing accreditation sub-docs (back-reference) keeps 2026 data untouched, makes migration
-optional. Fetching 2027 accreditations on demand from the registration service avoids a new collection
-and all sync infrastructure while its API stabilises, keeping it the single source of truth for 2027 data. The
-accreditations module ships immediately with 2026-only reads and is extended in Phase 2 when the API contract is agreed;
-if live-call latency proves problematic, the adapter can be swapped for a locally synced store
-without touching application code.
+optional. Fetching 2027 accreditations on demand from the registration service avoids a new
+collection and all sync infrastructure while its API stabilises, keeping it the single source of
+truth for 2027 data. The accreditations module ships immediately with 2026-only reads and is
+extended in Phase 2 when the API contract is agreed; if live-call latency proves problematic, the
+adapter can be swapped for a locally synced store without touching application code.

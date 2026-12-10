@@ -1,6 +1,7 @@
 # 2025 Registration & Accreditation applications: Low Level Design
 
-For 2025 pEPR registration & accreditation applications, we will be using Defra Forms created and managed by the EA.
+For 2025 pEPR registration & accreditation applications, we will be using Defra Forms created and
+managed by the EA.
 
 Please see the [High Level Design](2025-reg-acc-hld.md) for an overview.
 
@@ -27,17 +28,18 @@ Please see the [High Level Design](2025-reg-acc-hld.md) for an overview.
 
 ## Project scope
 
-We need to deliver an API Service hosted on CDP (Core Delivery Platform) providing multiple endpoints that each:
+We need to deliver an API Service hosted on CDP (Core Delivery Platform) providing multiple
+endpoints that each:
 
 ### Functional requirements
 
 1. Accept form submission data in JSON from an associated Defra Form(s)
 2. Minimally map the submitted data to the relevant entity schema
 3. Store the submitted data in a schema versioned and minimally validated collection
-4. Send an email via Gov Notify to the nominated email address in the form data with further information, e.g. `orgId`, `orgName` & `referenceNumber`
+4. Send an email via Gov Notify to the nominated email address in the form data with further
+   information, e.g. `orgId`, `orgName` & `referenceNumber`
 
-> [!NOTE]
-> The Defra forms will call the API Service endpoints be the `onSave` page event,
+> [!NOTE] The Defra forms will call the API Service endpoints be the `onSave` page event,
 > [see docs](https://defra.github.io/forms-engine-plugin/features/configuration-based/PAGE_EVENTS.html).
 
 ### Non-functional requirements
@@ -92,14 +94,12 @@ end
 
 #### Success case
 
-> [!WARNING]
-> Defra Forms built with the standalone Forms Builder cannot render values into its success page that are returned by
-> the API Service, meaning that this design is reliant on an email (sent by the API Service) being received by the form
-> submitter.
+> [!WARNING] Defra Forms built with the standalone Forms Builder cannot render values into its
+> success page that are returned by the API Service, meaning that this design is reliant on an email
+> (sent by the API Service) being received by the form submitter.
 
-> [!INFO]
-> For automated testing purposes this endpoint will return a success response body containing `orgId`, `orgName` &
-> `referenceNumber`
+> [!INFO] For automated testing purposes this endpoint will return a success response body
+> containing `orgId`, `orgName` & `referenceNumber`
 
 ```mermaid
 sequenceDiagram
@@ -121,9 +121,8 @@ sequenceDiagram
 
 This case should only happen if there are technical issues with the API Service or Gov Notify
 
-> [!WARNING]
-> This results in the Regulator receiving the form submission data, but that data may not be stored in the database of
-> the API Service
+> [!WARNING] This results in the Regulator receiving the form submission data, but that data may not
+> be stored in the database of the API Service
 
 ```mermaid
 sequenceDiagram
@@ -186,9 +185,8 @@ sequenceDiagram
 
 This case should only happen if there are technical issues with the API Service or Gov Notify
 
-> [!WARNING]
-> This results in the Regulator receiving the form submission data, but that data may not be stored in the database of
-> the API Service
+> [!WARNING] This results in the Regulator receiving the form submission data, but that data may not
+> be stored in the database of the API Service
 
 ```mermaid
 sequenceDiagram
@@ -251,9 +249,8 @@ sequenceDiagram
 
 This case should only happen if there are technical issues with the API Service or Gov Notify
 
-> [!WARNING]
-> This results in the Regulator receiving the form submission data, but that data may not be stored in the database
-> of the API Service
+> [!WARNING] This results in the Regulator receiving the form submission data, but that data may not
+> be stored in the database of the API Service
 
 ```mermaid
 sequenceDiagram
@@ -271,14 +268,15 @@ sequenceDiagram
 ### Database mappings
 
 The API Service database collections will be mapped to one another via a foreign key on the
-`REGISTRATION` and `ACCREDITATION` entities which correspond to the primary key on the `ORGANISATION` entity.
+`REGISTRATION` and `ACCREDITATION` entities which correspond to the primary key on the
+`ORGANISATION` entity.
 
-> [!IMPORTANT]
-> All Defra forms field values will be stored in the `rawSubmissionData` database field.
+> [!IMPORTANT] All Defra forms field values will be stored in the `rawSubmissionData` database
+> field.
 >
-> Answers will be cloned from `rawSubmissionData` for debugging convenience.
-> This process will be undertaken on a "best-efforts" basis and depending on the data quality the answers values
-> may not be reliable for future processing
+> Answers will be cloned from `rawSubmissionData` for debugging convenience. This process will be
+> undertaken on a "best-efforts" basis and depending on the data quality the answers values may not
+> be reliable for future processing
 
 All entities will contain embedded entities of `ANSWER`
 

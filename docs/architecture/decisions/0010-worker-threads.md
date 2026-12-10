@@ -8,7 +8,8 @@ Approved
 
 ## Context
 
-We need to parse large Excel files, which is CPU-intensive work that can block the main event loop and impact API responsiveness.
+We need to parse large Excel files, which is CPU-intensive work that can block the main event loop
+and impact API responsiveness.
 
 Using worker threads allow CPU-intensive operations to run in parallel, ensuring:
 
@@ -68,4 +69,5 @@ All evaluated libraries use permissive licenses (MIT/Apache 2.0) that:
 
 - **Low Risk**: Library abandonment (actively maintained by Node.js ecosystem contributors)
 - **Low Risk**: Breaking changes in updates (stable API, semantic versioning followed)
-- **Mitigation**: Thread pool size should be configured based on available CPU cores to avoid over-subscription
+- **Mitigation**: Thread pool size should be configured based on available CPU cores to avoid
+  over-subscription

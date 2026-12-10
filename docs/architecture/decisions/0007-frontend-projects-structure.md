@@ -8,7 +8,12 @@ Accepted
 
 ## Context
 
-The CDP frontend template, on which our frontend projects are based, defines a project structure only partially, leaving many aspects for each team to decide. This can lead to inconsistencies between projects, as well as unnecessary cognitive load for engineers who need to make small decisions that are usually irrelevant to the problem they are trying to solve. Moreover, we see benefits in defining a routing structure that allows the project to grow in a more scalable manner and helps with code discoverability.
+The CDP frontend template, on which our frontend projects are based, defines a project structure
+only partially, leaving many aspects for each team to decide. This can lead to inconsistencies
+between projects, as well as unnecessary cognitive load for engineers who need to make small
+decisions that are usually irrelevant to the problem they are trying to solve. Moreover, we see
+benefits in defining a routing structure that allows the project to grow in a more scalable manner
+and helps with code discoverability.
 
 ## Decision
 
@@ -16,7 +21,9 @@ The change that we're proposing or have agreed to implement.
 
 ### Client vs Server
 
-The CDP frontend template already makes a separation between client and server code. It seems sensible to keep this separation since the reality is that it's unlikely we will be sharing much (if any) code between client and server.
+The CDP frontend template already makes a separation between client and server code. It seems
+sensible to keep this separation since the reality is that it's unlikely we will be sharing much (if
+any) code between client and server.
 
 Thus, the top-level structure of the project could look something like this:
 
@@ -36,11 +43,13 @@ Separating `config` from logic seems like appropriate given that they tackle dif
 
 ### Casing conventions
 
-All files and folders across the repository should use `kebab-case` (lowercase words separated by hyphens).
+All files and folders across the repository should use `kebab-case` (lowercase words separated by
+hyphens).
 
 ### Client
 
-This is mostly defined by the CDP frontend template and there is probably little need to get creative with it.
+This is mostly defined by the CDP frontend template and there is probably little need to get
+creative with it.
 
 ```
 project-root/
@@ -58,9 +67,11 @@ project-root/
 
 #### Routes
 
-Different routes will be kept in different folders. Nested routes will be kept in nested folders. Reusability is encouraged via components and helpers.
+Different routes will be kept in different folders. Nested routes will be kept in nested folders.
+Reusability is encouraged via components and helpers.
 
-Within a specific route's folder the files will not repeat the name of the folder and will use the structure:
+Within a specific route's folder the files will not repeat the name of the folder and will use the
+structure:
 
 - `index.js` (the only job is to export a plugin that registers the route)
 - `index.njk` (view template for the route)
@@ -69,9 +80,13 @@ Within a specific route's folder the files will not repeat the name of the folde
 
 #### Components
 
-Different components will be kept in different folders in a flat structure, i.e. all components will live directly under `components/`. This allows us to start with the simplest approach, which is also the one with the least cognitive load for the developer, in line with best practices.
+Different components will be kept in different folders in a flat structure, i.e. all components will
+live directly under `components/`. This allows us to start with the simplest approach, which is also
+the one with the least cognitive load for the developer, in line with best practices.
 
-This implies that a sub-component is a dynamic concept, i.e. a component becomes a sub-component of another when it's referenced (inside the parent component) and not dictated by the folder structure. This is meant to facilitate refactoring.
+This implies that a sub-component is a dynamic concept, i.e. a component becomes a sub-component of
+another when it's referenced (inside the parent component) and not dictated by the folder structure.
+This is meant to facilitate refactoring.
 
 ```
 project-root/
@@ -115,13 +130,16 @@ This structure
 
 #### Unit tests
 
-To facilitate discoverability and refactoring, unit tests must be always collocated with the code they test.
+To facilitate discoverability and refactoring, unit tests must be always collocated with the code
+they test.
 
 #### Integration tests
 
-Given that integration tests are fluid in their scope, it's useful to place them outside all other coding structures in order to make them less susceptible to refactoring.
+Given that integration tests are fluid in their scope, it's useful to place them outside all other
+coding structures in order to make them less susceptible to refactoring.
 
-Alternatively, if we decide to bind all integration tests to specific routes, we could place them in the respective route folders.
+Alternatively, if we decide to bind all integration tests to specific routes, we could place them in
+the respective route folders.
 
 If we decide to go with the first option, the structure could look like this:
 
@@ -136,6 +154,8 @@ project-root/
 
 ## Consequences
 
-We are aware this project structure is not exhaustive and that some aspects may need to be defined as the projects needs dictate.
+We are aware this project structure is not exhaustive and that some aspects may need to be defined
+as the projects needs dictate.
 
-We are also aware that, over time, we may find better approaches to structuring our frontend projects, in which case we will revisit the approach.
+We are also aware that, over time, we may find better approaches to structuring our frontend
+projects, in which case we will revisit the approach.

@@ -1,17 +1,24 @@
 ---
 name: release-notes
-description: Generate a combined Slack-ready release summary covering epr-backend, epr-frontend, epr-re-ex-admin-frontend, and EPR-related cdp-app-config changes. Use when preparing a release announcement or asked to summarise changes between two deployed versions.
+description:
+  Generate a combined Slack-ready release summary covering epr-backend, epr-frontend,
+  epr-re-ex-admin-frontend, and EPR-related cdp-app-config changes. Use when preparing a release
+  announcement or asked to summarise changes between two deployed versions.
 ---
 
 # release-notes
 
-Generate a combined Slack-ready release summary covering epr-backend, epr-frontend, epr-re-ex-admin-frontend, and EPR-related cdp-app-config changes.
+Generate a combined Slack-ready release summary covering epr-backend, epr-frontend,
+epr-re-ex-admin-frontend, and EPR-related cdp-app-config changes.
 
 ## Prerequisites
 
-- [GitHub CLI](https://cli.github.com/) (`gh`) installed and authenticated (`gh auth status`) with read access to the `DEFRA/epr-backend`, `DEFRA/epr-frontend`, `DEFRA/epr-re-ex-admin-frontend`, and `DEFRA/cdp-app-config` repositories
+- [GitHub CLI](https://cli.github.com/) (`gh`) installed and authenticated (`gh auth status`) with
+  read access to the `DEFRA/epr-backend`, `DEFRA/epr-frontend`, `DEFRA/epr-re-ex-admin-frontend`,
+  and `DEFRA/cdp-app-config` repositories
 - `jq` available on `PATH`
-- `JIRA_EMAIL` and `JIRA_TOKEN` environment variables set — used to fetch PAE issue summaries for the user-facing changes step (see the [jira skill](../jira/SKILL.md) for setup)
+- `JIRA_EMAIL` and `JIRA_TOKEN` environment variables set — used to fetch PAE issue summaries for
+  the user-facing changes step (see the [jira skill](../jira/SKILL.md) for setup)
 - No local clone of any of the above repos is required — everything is fetched via the GitHub API
 
 ## Usage
@@ -22,7 +29,8 @@ Generate a combined Slack-ready release summary covering epr-backend, epr-fronte
 
 - `<from>` is the version **currently in production** — all changes after it are included
 - `<to>` is the version being released
-- Tags may be given with or without the `.0` patch suffix; normalise to `<major>.<minor>.0` before running
+- Tags may be given with or without the `.0` patch suffix; normalise to `<major>.<minor>.0` before
+  running
 - All flags are optional — include only the repos/config that changed
 
 Examples:
@@ -42,9 +50,11 @@ Examples:
 
 ## Steps
 
-All repos use the same two-step pattern: one `compare` API call for the full range, then process the output.
+All repos use the same two-step pattern: one `compare` API call for the full range, then process the
+output.
 
-`<from>` is the version currently in production — all changes **after** it (up to and including `<to>`) are included.
+`<from>` is the version currently in production — all changes **after** it (up to and including
+`<to>`) are included.
 
 ### Step 1 — single compare call (all repos)
 
@@ -52,8 +62,10 @@ All repos use the same two-step pattern: one `compare` API call for the full ran
 gh api "repos/DEFRA/<repo>/compare/<from>...<to>" > compare.json
 ```
 
-- **Code repos** (`--backend`, `--frontend`, `--admin`): returns all commits after `<from>` up to `<to>`
-- **Config repo** (`--config`): `<from>` is the `<from-commit>` argument; returns all changed files in the range
+- **Code repos** (`--backend`, `--frontend`, `--admin`): returns all commits after `<from>` up to
+  `<to>`
+- **Config repo** (`--config`): `<from>` is the `<from-commit>` argument; returns all changed files
+  in the range
 
 ### Step 2 — post-processing
 
@@ -69,10 +81,12 @@ gh api repos/DEFRA/<repo>/tags --paginate \
       'p && index($0, to)==1 {print; exit} p {print} index($0, from)==1 {p=1}'
 ```
 
-This captures every tag strictly after `<from>` up to and including `<to>`, skipping `<from>` itself since it is already in production.
+This captures every tag strictly after `<from>` up to and including `<to>`, skipping `<from>` itself
+since it is already in production.
 
-**Attribute commits to tags:**
-Walk the commits from `compare.json` in order. Each time a commit SHA matches a tag boundary in the sha→tag map, advance the current tag. Attribute each PAE commit to the current tag.
+**Attribute commits to tags:** Walk the commits from `compare.json` in order. Each time a commit SHA
+matches a tag boundary in the sha→tag map, advance the current tag. Attribute each PAE commit to the
+current tag.
 
 For each commit message:
 
@@ -100,12 +114,14 @@ TO_SHORT=$(echo $TO | cut -c1-7)
 jq -r '.files[] | select(.filename | test("^services/epr-(backend|frontend|re-ex-admin-frontend)/(defaults\\.env|prod/)")) | [.filename, .status, .patch // ""] | @tsv' compare.json
 ```
 
-This covers only `defaults.env` (all environments) and `prod/<service>.env` files — dev, test, and other environment files are ignored.
+This covers only `defaults.env` (all environments) and `prod/<service>.env` files — dev, test, and
+other environment files are ignored.
 
 **Summarise per service:**
 
 - Group by `services/<service>/` prefix
-- Note which files changed: `defaults.env` affects all environments; `prod/<service>.env` affects prod only
+- Note which files changed: `defaults.env` affects all environments; `prod/<service>.env` affects
+  prod only
 - For each changed file, list keys added (`+KEY=value`), removed (`-KEY=value`), or modified
 - Ignore comment-only lines (`# ...`) and blank lines in patches
 - If a file is newly created or deleted, state that
@@ -147,14 +163,22 @@ _(or: no EPR service config changes)_
 
 ## Step 3 — identify user-facing changes
 
-After printing the release notes, ask the user which changes are user-facing so the summary can be finalised:
+After printing the release notes, ask the user which changes are user-facing so the summary can be
+finalised:
 
-1. **Collect candidate PAE numbers** from all commits processed above (exclude PAE-000 and commits with no PAE number). For each, fetch the issue summary from JIRA so the question is readable.
+1. **Collect candidate PAE numbers** from all commits processed above (exclude PAE-000 and commits
+   with no PAE number). For each, fetch the issue summary from JIRA so the question is readable.
 
 2. **Ask the user** using `AskUserQuestion`, `multiSelect: true`:
 
-   > Which of these PAE issues are user-facing? (these will appear in the User-facing changes section)
+   > Which of these PAE issues are user-facing? (these will appear in the User-facing changes
+   > section)
 
-   One option per PAE issue: label = `PAE-XXXX`, description = issue summary. Plus a **"None"** option. Pre-select issues that came from `--frontend` or `--admin` repos as a hint (user can override).
+   One option per PAE issue: label = `PAE-XXXX`, description = issue summary. Plus a **"None"**
+   option. Pre-select issues that came from `--frontend` or `--admin` repos as a hint (user can
+   override).
 
-3. **Re-render the release notes** with the User-facing changes section populated based on the user's answer. For each selected issue, write a plain-English bullet describing what changed for the end user (derive from the commit title / JIRA summary — avoid technical jargon). Print the final release notes to the terminal.
+3. **Re-render the release notes** with the User-facing changes section populated based on the
+   user's answer. For each selected issue, write a plain-English bullet describing what changed for
+   the end user (derive from the commit title / JIRA summary — avoid technical jargon). Print the
+   final release notes to the terminal.

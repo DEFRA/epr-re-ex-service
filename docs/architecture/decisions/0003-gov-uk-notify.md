@@ -8,19 +8,25 @@ Accepted
 
 ## Context
 
-Our system needs to send emails as part of the organisation registration and accreditation process. These include confirmation emails to users and notifications to regulators.
+Our system needs to send emails as part of the organisation registration and accreditation process.
+These include confirmation emails to users and notifications to regulators.
 
-To avoid building and maintaining our own email infrastructure, we integrate with [GOV.UK Notify](https://www.notifications.service.gov.uk/), a government-approved platform for sending transactional emails.
+To avoid building and maintaining our own email infrastructure, we integrate with
+[GOV.UK Notify](https://www.notifications.service.gov.uk/), a government-approved platform for
+sending transactional emails.
 
 ## Decision
 
-We will use GOV.UK Notify to send system-generated emails triggered by form submissions. This allows us to:
+We will use GOV.UK Notify to send system-generated emails triggered by form submissions. This allows
+us to:
 
 - Centralise and manage email templates via the GOV.UK Notify dashboard
 - Simplify integration via a standard API
 - Use a secure, government-trusted delivery service
 
-Emails are triggered after we receive submission data, and reference GOV.UK Notify templates by ID. We populate the required placeholders (e.g. organisation ID) and send a request via the GOV.UK Notify API.
+Emails are triggered after we receive submission data, and reference GOV.UK Notify templates by ID.
+We populate the required placeholders (e.g. organisation ID) and send a request via the GOV.UK
+Notify API.
 
 To use GOV.UK Notify in this project:
 
@@ -28,7 +34,8 @@ To use GOV.UK Notify in this project:
 - We must provide GOV.UK Notify with a list of allowed email recipients (in non-live mode)
 - The template’s ID is referenced in code and populated with submission data
 
-> Template creation and access must be done via the GOV.UK Notify web interface. Developers will need access to the team account.
+> Template creation and access must be done via the GOV.UK Notify web interface. Developers will
+> need access to the team account.
 
 ### Diagram: Email Trigger Flow
 

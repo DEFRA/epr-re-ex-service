@@ -138,17 +138,20 @@ For data row value mismatches:
 **Location structure:**
 
 - `sheet` - The worksheet name (e.g., "Cover", "Received")
-- `table` - The data table name (e.g., "RECEIVED_LOADS_FOR_REPROCESSING") - only for data rows, not meta fields
+- `table` - The data table name (e.g., "RECEIVED_LOADS_FOR_REPROCESSING") - only for data rows, not
+  meta fields
 - `row` - The 1-based row number in the spreadsheet
 - `column` - The Excel column letter (e.g., "B", "AA")
 - `field` - Used for meta fields (e.g., "PROCESSING_TYPE", "REGISTRATION")
 - `header` - Used for data table columns (e.g., "TONNAGE", "DATE_RECEIVED")
 
-All location information is grouped together for clarity and to avoid duplication. The `path` field is no longer used as it was internal-only and not surfaced to clients.
+All location information is grouped together for clarity and to avoid duplication. The `path` field
+is no longer used as it was internal-only and not surfaced to clients.
 
 ### 2. HTTP Response Format
 
-The HTTP response uses a **table-keyed structure** that groups validation issues by their nature and location:
+The HTTP response uses a **table-keyed structure** that groups validation issues by their nature and
+location:
 
 - **`failures`** - Array of fatal meta-level errors that block submission (XOR with concerns)
 - **`concerns`** - Object with table-keyed row-level errors and warnings (XOR with failures)
@@ -288,10 +291,13 @@ For submissions with no validation issues:
 
 The `code` field enables **internationalization (i18n)** and consistent error handling:
 
-1. **Client-side localization** - Clients can map error codes to translated messages in the user's language
-2. **Consistent identification** - Same error type always has the same code, regardless of message wording
+1. **Client-side localization** - Clients can map error codes to translated messages in the user's
+   language
+2. **Consistent identification** - Same error type always has the same code, regardless of message
+   wording
 3. **Custom messaging** - Clients can provide context-specific error messages based on codes
-4. **Error handling** - Programmatic handling of specific error types (e.g., retry on specific validation failures)
+4. **Error handling** - Programmatic handling of specific error types (e.g., retry on specific
+   validation failures)
 
 **Implemented Error Codes:**
 
@@ -313,7 +319,8 @@ Data-level validation:
 - `MISSING_REQUIRED_HEADER` - Required table header is missing
 - `FIELD_REQUIRED` - Required cell value is missing (Joi 'any.required')
 - `INVALID_TYPE` - Cell value has wrong type (Joi 'number.base', 'string.base')
-- `VALUE_OUT_OF_RANGE` - Cell value outside valid range (Joi 'number.min', 'number.max', 'number.greater', 'number.less')
+- `VALUE_OUT_OF_RANGE` - Cell value outside valid range (Joi 'number.min', 'number.max',
+  'number.greater', 'number.less')
 - `INVALID_FORMAT` - Cell value doesn't match required pattern (Joi 'string.pattern.base')
 - `INVALID_DATE` - Cell value is not a valid date (Joi 'date.base')
 - `VALIDATION_FALLBACK_ERROR` - Fallback for unmapped Joi error types

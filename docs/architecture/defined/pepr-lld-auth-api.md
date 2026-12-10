@@ -1,7 +1,6 @@
 # pEPR: Low level design - API (epr-backend) Authentication & Authorisation
 
-> [!WARNING]
-> This document is a work in progress and is subject to change.
+> [!WARNING] This document is a work in progress and is subject to change.
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -15,7 +14,8 @@
 
 ## Overview
 
-The API exposed by `epr-backend` must allow or prevent actions (reading or editing data) based on who the client (authentication) and what actions they are allowed to perform (authorisation).
+The API exposed by `epr-backend` must allow or prevent actions (reading or editing data) based on
+who the client (authentication) and what actions they are allowed to perform (authorisation).
 
 There are two principal clients of the API
 
@@ -29,7 +29,8 @@ There are two principal clients of the API
 ## Authentication
 
 1. Requests to the API must supply a Bearer token (access token) via the `Authoriation` header
-2. The API will verify the signature of the access token using the public signing key from either Entra ID or Defra ID
+2. The API will verify the signature of the access token using the public signing key from either
+   Entra ID or Defra ID
 3. The verification will be performed using the `@hapi/jwt` library
 
 ```mermaid
@@ -83,9 +84,13 @@ sequenceDiagram
 Initially a select group of team members will be assigned to the "service_maintainer" role
 
 - these users will be identified by the email address on their (Entra ID) access token
-- a list of (email addresses of) service maintainers will be supplied to the `epr-backend` application via config
-- APIs built to support the admin UI will only be accessible to users with the service_maintainer role
+- a list of (email addresses of) service maintainers will be supplied to the `epr-backend`
+  application via config
+- APIs built to support the admin UI will only be accessible to users with the service_maintainer
+  role
 
-We expect this simple authorisation approach to be short-lived - it enables launch of the admin UI service.
+We expect this simple authorisation approach to be short-lived - it enables launch of the admin UI
+service.
 
-It will be replaced with a more sophisticated approach (details TBC) that additionally meets to the authorisation requirements for _operators_ and _regulators_
+It will be replaced with a more sophisticated approach (details TBC) that additionally meets to the
+authorisation requirements for _operators_ and _regulators_

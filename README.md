@@ -1,6 +1,7 @@
 # EPR Re/Ex Service
 
-This repository combines the EPR Re/Ex microservices into a single location for the following purposes:
+This repository combines the EPR Re/Ex microservices into a single location for the following
+purposes:
 
 1. Documentation
 2. Running a local development environment stack
@@ -47,7 +48,8 @@ To run this service locally, follow [these instructions](./CONTRIBUTING.md#getti
 
 ## Contributing
 
-If you intend to contribute to this repository and/or run the application locally, please [see the contributing guidance](./CONTRIBUTING.md).
+If you intend to contribute to this repository and/or run the application locally, please
+[see the contributing guidance](./CONTRIBUTING.md).
 
 ## Architecture
 
@@ -56,7 +58,8 @@ also see the [Architecture Decision Records](./docs/architecture/decisions/index
 
 ## Runbooks
 
-You can find [this service's runbooks here](https://eaflood.atlassian.net/wiki/spaces/MWR/pages/5873762458/Runbooks).
+You can find
+[this service's runbooks here](https://eaflood.atlassian.net/wiki/spaces/MWR/pages/5873762458/Runbooks).
 
 ## Known issues
 
@@ -72,14 +75,16 @@ THIS INFORMATION IS LICENSED UNDER THE CONDITIONS OF THE OPEN GOVERNMENT LICENCE
 
 <http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3>
 
-The following attribution statement MUST be cited in your products and applications when using this information.
+The following attribution statement MUST be cited in your products and applications when using this
+information.
 
 > Contains public sector information licensed under the Open Government licence v3
 
 ### About the licence
 
-The Open Government Licence (OGL) was developed by the Controller of Her Majesty's Stationery Office (HMSO) to enable
-information providers in the public sector to license the use and re-use of their information under a common open
-licence.
+The Open Government Licence (OGL) was developed by the Controller of Her Majesty's Stationery Office
+(HMSO) to enable information providers in the public sector to license the use and re-use of their
+information under a common open licence.
 
-It is designed to encourage use and re-use of information freely and flexibly, with only a few conditions.
+It is designed to encourage use and re-use of information freely and flexibly, with only a few
+conditions.

@@ -10,10 +10,13 @@ Superseded by [ADR 0061](0061-structure-of-epr-backend-modules.md)
 
 The engineering team is splitting into two sub-teams with distinct ownership areas:
 
-- **Support/BAU team**: Existing functionality support, Performance & Stability, Waste Balance, Glass, Public Register
+- **Support/BAU team**: Existing functionality support, Performance & Stability, Waste Balance,
+  Glass, Public Register
 - **PRNs feature team**: Delivering Create and Issue capabilities for Packaging Recycling Notes
 
-Both teams will be working primarily in the epr-backend repository. With the current flat structure, there is a high risk of merge conflicts and teams inadvertently affecting each other's work. Features are currently spread across multiple top-level directories:
+Both teams will be working primarily in the epr-backend repository. With the current flat structure,
+there is a high risk of merge conflicts and teams inadvertently affecting each other's work.
+Features are currently spread across multiple top-level directories:
 
 ```
 src/
@@ -33,13 +36,15 @@ src/
 └── ...
 ```
 
-This structure makes it difficult to understand feature boundaries, assign clear ownership, and work independently on different features.
+This structure makes it difficult to understand feature boundaries, assign clear ownership, and work
+independently on different features.
 
 ### Alternatives considered
 
 #### 1. Keep the current structure
 
-Continue with the existing flat organisation and manage conflicts through communication and code review.
+Continue with the existing flat organisation and manage conflicts through communication and code
+review.
 
 ##### Advantages
 
@@ -72,7 +77,8 @@ Extract PRNs (and potentially other features) into separate deployable services.
 
 #### 3. Modular monolith
 
-Restructure the codebase into feature modules within the same deployable unit. Each module contains its own domain logic, repositories, and routes. Shared concerns remain in common locations.
+Restructure the codebase into feature modules within the same deployable unit. Each module contains
+its own domain logic, repositories, and routes. Shared concerns remain in common locations.
 
 ##### Advantages
 
@@ -91,7 +97,10 @@ Restructure the codebase into feature modules within the same deployable unit. E
 
 ## Decision
 
-We propose restructuring the epr-backend codebase into a modular monolith. We trialled this approach with the PRNs feature — all new PRN code was built inside `src/packaging-recycling-notes/` — and found it worked well in practice: the PRNs team could work independently with minimal merge conflicts against the existing codebase.
+We propose restructuring the epr-backend codebase into a modular monolith. We trialled this approach
+with the PRNs feature — all new PRN code was built inside `src/packaging-recycling-notes/` — and
+found it worked well in practice: the PRNs team could work independently with minimal merge
+conflicts against the existing codebase.
 
 The proposed target structure would be:
 
@@ -131,18 +140,28 @@ src/
 
 ### Proposed module conventions
 
-1. **Self-contained**: Each module would contain all code for its feature (domain, repositories, routes)
-2. **Ports and adapters**: Modules would continue to use the existing ports and adapters pattern for data access
-3. **No cross-module imports initially**: Modules should not directly import from other modules' internals. If a module needs data from another module, it would use the repository port (this maintains the existing pattern)
-4. **Shared code**: Genuinely shared utilities (auth, validation helpers, date formatting) would live in `src/shared/`
-5. **Public interface (future)**: When modules mature, each could export a public interface via `index.js`. At that point, cross-module access would go through this interface
+1. **Self-contained**: Each module would contain all code for its feature (domain, repositories,
+   routes)
+2. **Ports and adapters**: Modules would continue to use the existing ports and adapters pattern for
+   data access
+3. **No cross-module imports initially**: Modules should not directly import from other modules'
+   internals. If a module needs data from another module, it would use the repository port (this
+   maintains the existing pattern)
+4. **Shared code**: Genuinely shared utilities (auth, validation helpers, date formatting) would
+   live in `src/shared/`
+5. **Public interface (future)**: When modules mature, each could export a public interface via
+   `index.js`. At that point, cross-module access would go through this interface
 
 ### Suggested migration strategy
 
-1. **PRNs (done)**: All new PRN code was built directly in `src/packaging-recycling-notes/` as a trial of this approach
-2. **Existing features migrate incrementally**: Move existing features into modules opportunistically—when making significant changes to a feature, migrate it first
-3. **No big-bang migration**: There would be no need to migrate everything at once. A hybrid structure (some code in modules, some in legacy locations) is acceptable during transition
-4. **Shared code last**: Extract shared utilities to `src/shared/` as they are identified during module migrations
+1. **PRNs (done)**: All new PRN code was built directly in `src/packaging-recycling-notes/` as a
+   trial of this approach
+2. **Existing features migrate incrementally**: Move existing features into modules
+   opportunistically—when making significant changes to a feature, migrate it first
+3. **No big-bang migration**: There would be no need to migrate everything at once. A hybrid
+   structure (some code in modules, some in legacy locations) is acceptable during transition
+4. **Shared code last**: Extract shared utilities to `src/shared/` as they are identified during
+   module migrations
 
 ### Suggested team ownership
 
@@ -169,7 +188,8 @@ src/
 
 - **Migration effort**: Existing features need to be moved (though this can be incremental)
 - **Learning curve**: Team needs to understand and follow module conventions
-- **Potential duplication**: Some code may be duplicated between modules initially until it's clear what should be shared
+- **Potential duplication**: Some code may be duplicated between modules initially until it's clear
+  what should be shared
 - **Import path changes**: Existing import paths will need updating as code moves
 
 ### Risks and mitigations

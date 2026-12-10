@@ -1,21 +1,36 @@
 # Summary Log Row Validation Classification
 
-This document describes how individual rows in a Summary Log are classified during validation, and how that classification — together with the later Waste Balance calculation — affects the Waste Balance and submission behaviour.
+This document describes how individual rows in a Summary Log are classified during validation, and
+how that classification — together with the later Waste Balance calculation — affects the Waste
+Balance and submission behaviour.
 
 ## Overview
 
 When a user uploads a Summary Log, each row is assessed in two distinct stages:
 
-1. **Row classification** happens during upload validation. It gives every row one of three outcomes — **REJECTED**, **EXCLUDED** or **INCLUDED** — and decides whether the row blocks submission.
-2. **Waste Balance contribution** happens later, when the Waste Balance is calculated. This stage has context that row classification does not — the accreditation period and overseas-site approval state — so an INCLUDED row can still be held back here and contribute nothing. A row held back at this stage is **EXCLUDED** or **IGNORED**.
+1. **Row classification** happens during upload validation. It gives every row one of three outcomes
+   — **REJECTED**, **EXCLUDED** or **INCLUDED** — and decides whether the row blocks submission.
+2. **Waste Balance contribution** happens later, when the Waste Balance is calculated. This stage
+   has context that row classification does not — the accreditation period and overseas-site
+   approval state — so an INCLUDED row can still be held back here and contribute nothing. A row
+   held back at this stage is **EXCLUDED** or **IGNORED**.
 
-Every row that is not REJECTED is included in the submission. Whether such a row then contributes to the Waste Balance is decided separately, at calculation time.
+Every row that is not REJECTED is included in the submission. Whether such a row then contributes to
+the Waste Balance is decided separately, at calculation time.
 
-> **Scope.** This document covers the rules that decide a row's outcome and its Waste Balance contribution. It does **not** cover the separate **report-creation completeness gate**, which blocks creating a Monthly Report when mandatory contact and traceability fields are missing anywhere in the Summary Log. Those rules are a different set with a different purpose (regulatory completeness rather than tonnage computability) and are documented in [Report Creation Mandatory Fields](report-creation-mandatory-fields.md). For a per-column view of every rule across all of the above, generated from the code, see the [Summary Log Rules Reference](summary-log-rules.md).
+> **Scope.** This document covers the rules that decide a row's outcome and its Waste Balance
+> contribution. It does **not** cover the separate **report-creation completeness gate**, which
+> blocks creating a Monthly Report when mandatory contact and traceability fields are missing
+> anywhere in the Summary Log. Those rules are a different set with a different purpose (regulatory
+> completeness rather than tonnage computability) and are documented in
+> [Report Creation Mandatory Fields](report-creation-mandatory-fields.md). For a per-column view of
+> every rule across all of the above, generated from the code, see the
+> [Summary Log Rules Reference](summary-log-rules.md).
 
 ## Validation Categories
 
-Three groups of checks apply to a row. The first two run during row classification; the third runs during the Waste Balance calculation.
+Three groups of checks apply to a row. The first two run during row classification; the third runs
+during the Waste Balance calculation.
 
 | Category                             | References                        | What it Validates                                                                                                  | Failure Effect                                                                                                             |
 | ------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -25,19 +40,29 @@ Three groups of checks apply to a row. The first two run during row classificati
 
 ### In-Sheet Validation (VAL010)
 
-Applies to **all filled fields**, regardless of whether they are mandatory. If any field contains a value that fails the Excel template's built-in validation rules (e.g. wrong format, out of range, invalid characters), the row is **REJECTED**.
+Applies to **all filled fields**, regardless of whether they are mandatory. If any field contains a
+value that fails the Excel template's built-in validation rules (e.g. wrong format, out of range,
+invalid characters), the row is **REJECTED**.
 
 A single rejected row prevents the entire Summary Log from being submitted.
 
 ### Required-Field Validation (VAL011)
 
-Checks that every field required for the Waste Balance has a value. A row that passes in-sheet validation but is missing one or more required fields is **EXCLUDED** from the Waste Balance, but is still included in the submission. The "Check Before You Submit" screen displays excluded rows to inform the user.
+Checks that every field required for the Waste Balance has a value. A row that passes in-sheet
+validation but is missing one or more required fields is **EXCLUDED** from the Waste Balance, but is
+still included in the submission. The "Check Before You Submit" screen displays excluded rows to
+inform the user.
 
-This is the only business rule applied during row classification. The remaining business rules need accreditation and overseas-site context that is not available at upload time, so they are deferred to the Waste Balance calculation.
+This is the only business rule applied during row classification. The remaining business rules need
+accreditation and overseas-site context that is not available at upload time, so they are deferred
+to the Waste Balance calculation.
 
 ### Waste Balance Contribution Rules (VAL013 and related)
 
-When the Waste Balance is calculated, each INCLUDED row is re-assessed with the accreditation period and overseas-site approval state applied. A row contributes its tonnage only if it passes every rule; otherwise it carries a specific reason and contributes nothing. The reasons and what they mean:
+When the Waste Balance is calculated, each INCLUDED row is re-assessed with the accreditation period
+and overseas-site approval state applied. A row contributes its tonnage only if it passes every
+rule; otherwise it carries a specific reason and contributes nothing. The reasons and what they
+mean:
 
 | Reason                         | Outcome  | Description                                                                                          |
 | ------------------------------ | -------- | ---------------------------------------------------------------------------------------------------- |
@@ -50,15 +75,29 @@ When the Waste Balance is calculated, each INCLUDED row is re-assessed with the 
 | `PRN_ISSUED`                   | EXCLUDED | A PRN or PERN has already been issued for the waste.                                                 |
 | `PRODUCT_WEIGHT_NOT_ADDED`     | EXCLUDED | The reprocessed load was not opted in to the product-weight calculation.                             |
 
-Each exclusion or ignore carries a specific reason - there is no single, undifferentiated "business validation failure". Which of these reasons a given section can actually produce varies by template and is generated from the code in the [Summary Log Rules Reference](summary-log-rules.md) (the "Contribution reasons" list under each section).
+Each exclusion or ignore carries a specific reason - there is no single, undifferentiated "business
+validation failure". Which of these reasons a given section can actually produce varies by template
+and is generated from the code in the [Summary Log Rules Reference](summary-log-rules.md) (the
+"Contribution reasons" list under each section).
 
-Not every section is subject to these rules. Only the sections that feed the Waste Balance are re-assessed here; sections that never contribute by design (for example the exporter "Sent on" section, or the reprocessor "Processed" section on an input template) are reported separately with the `TEMPLATE_SECTION_DOES_NOT_CONTRIBUTE_TO_WASTE_BALANCE` reason rather than as a data problem. See the note below.
+Not every section is subject to these rules. Only the sections that feed the Waste Balance are
+re-assessed here; sections that never contribute by design (for example the exporter "Sent on"
+section, or the reprocessor "Processed" section on an input template) are reported separately with
+the `TEMPLATE_SECTION_DOES_NOT_CONTRIBUTE_TO_WASTE_BALANCE` reason rather than as a data problem.
+See the note below.
 
-These rules are evaluated in order, and the first one to fail decides the outcome. For an accredited exporter load the order is: missing required fields (EXCLUDED), then accreditation period (IGNORED), then waste stopped, waste refused, overseas site not found, overseas site not approved and PRN/PERN issued (all EXCLUDED). The accreditation-period check (IGNORED) is always evaluated before the EXCLUDED checks, so a row that is both outside the accreditation period and would also fail one of those rules is IGNORED. Reprocessor sections apply the subset relevant to their template.
+These rules are evaluated in order, and the first one to fail decides the outcome. For an accredited
+exporter load the order is: missing required fields (EXCLUDED), then accreditation period (IGNORED),
+then waste stopped, waste refused, overseas site not found, overseas site not approved and PRN/PERN
+issued (all EXCLUDED). The accreditation-period check (IGNORED) is always evaluated before the
+EXCLUDED checks, so a row that is both outside the accreditation period and would also fail one of
+those rules is IGNORED. Reprocessor sections apply the subset relevant to their template.
 
 ## Row Classification Matrix
 
-The **Row Outcome** column is decided at upload (row classification); the **Waste Balance** column is decided later, at calculation time (contribution). Rows 4 and 5 are INCLUDED at upload and only resolve to Ignored or Excluded once the accreditation and overseas-site context is applied.
+The **Row Outcome** column is decided at upload (row classification); the **Waste Balance** column
+is decided later, at calculation time (contribution). Rows 4 and 5 are INCLUDED at upload and only
+resolve to Ignored or Excluded once the accreditation and overseas-site context is applied.
 
 | #   | In-Sheet (VAL010) | Required fields (VAL011) | Waste Balance rules (VAL013, waste stopped/refused, overseas site, PRN/PERN, product weight)                    | Row Outcome  | Waste Balance  | Summary Log   |
 | --- | ----------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------ | -------------- | ------------- |
@@ -107,11 +146,19 @@ flowchart TD
 
 The checks are evaluated across the two stages:
 
-1. **In-Sheet Validation (VAL010)** - Checked first, during row classification. If any filled field fails validation, the row is immediately classified as REJECTED. No further checks matter.
+1. **In-Sheet Validation (VAL010)** - Checked first, during row classification. If any filled field
+   fails validation, the row is immediately classified as REJECTED. No further checks matter.
 
-2. **Required-Field Validation (VAL011)** - Checked second, during row classification. If in-sheet validation passes but a field required for the Waste Balance is missing, the row is EXCLUDED from the Waste Balance but still included in the submission.
+2. **Required-Field Validation (VAL011)** - Checked second, during row classification. If in-sheet
+   validation passes but a field required for the Waste Balance is missing, the row is EXCLUDED from
+   the Waste Balance but still included in the submission.
 
-3. **Waste Balance Contribution Rules (VAL013 and related)** - Checked later, during the Waste Balance calculation, when the accreditation period and overseas-site approval state are available. An INCLUDED row whose load date falls outside the accreditation period is IGNORED; one that fails another rule (waste stopped or refused, overseas site not approved or not found, PRN/PERN issued, product weight not added) is EXCLUDED. Either way it contributes 0 to the Waste Balance and remains in the submission.
+3. **Waste Balance Contribution Rules (VAL013 and related)** - Checked later, during the Waste
+   Balance calculation, when the accreditation period and overseas-site approval state are
+   available. An INCLUDED row whose load date falls outside the accreditation period is IGNORED; one
+   that fails another rule (waste stopped or refused, overseas site not approved or not found,
+   PRN/PERN issued, product weight not added) is EXCLUDED. Either way it contributes 0 to the Waste
+   Balance and remains in the submission.
 
 ## Related Requirements
 
@@ -128,23 +175,46 @@ The checks are evaluated across the two stages:
 
 ### VAL012: Report in Progress (not yet implemented)
 
-VAL012 (WR33) is a planned check that would prevent Summary Log submission entirely while a Monthly Report is in a "pending" state (any state prior to "Approved") against the same accreditation.
+VAL012 (WR33) is a planned check that would prevent Summary Log submission entirely while a Monthly
+Report is in a "pending" state (any state prior to "Approved") against the same accreditation.
 
-It is **not implemented** in the backend. The behaviour described here is the intended design, not current behaviour; today no Monthly Report state blocks Summary Log submission.
+It is **not implemented** in the backend. The behaviour described here is the intended design, not
+current behaviour; today no Monthly Report state blocks Summary Log submission.
 
 ### VAL014 and VAL015: Overseas reprocessing site checks (exporters)
 
-For exporters, each load names an OSR_ID that must resolve to one of the registration's overseas reprocessing sites, and that site must be approved as at the date of export. These are two separate checks with distinct reasons:
+For exporters, each load names an OSR_ID that must resolve to one of the registration's overseas
+reprocessing sites, and that site must be approved as at the date of export. These are two separate
+checks with distinct reasons:
 
-- **VAL014 (`ORS_NOT_APPROVED`)** - the OSR_ID resolves to a registered overseas site, but its approval does not yet cover the date of export (the site has no approval date, or one later than the export date). This is a timing failure; the site is known, it is simply not approved at that point in time.
-- **VAL015 (`ORS_NOT_FOUND`)** - the OSR_ID is not one of the registration's overseas sites at all, so there is no site against which to resolve approval. This is a membership failure, typically a data-entry error in the OSR_ID rather than an approval-timing issue.
+- **VAL014 (`ORS_NOT_APPROVED`)** - the OSR_ID resolves to a registered overseas site, but its
+  approval does not yet cover the date of export (the site has no approval date, or one later than
+  the export date). This is a timing failure; the site is known, it is simply not approved at that
+  point in time.
+- **VAL015 (`ORS_NOT_FOUND`)** - the OSR_ID is not one of the registration's overseas sites at all,
+  so there is no site against which to resolve approval. This is a membership failure, typically a
+  data-entry error in the OSR_ID rather than an approval-timing issue.
 
-Both exclude the row from the Waste Balance at calculation time while leaving it in the submission. Splitting them lets the "Check Before You Submit" screen distinguish "this site is not yet approved" from "this OSR_ID is not recognised", which call for different operator action.
+Both exclude the row from the Waste Balance at calculation time while leaving it in the submission.
+Splitting them lets the "Check Before You Submit" screen distinguish "this site is not yet approved"
+from "this OSR_ID is not recognised", which call for different operator action.
 
 ### Waste stopped or refused (exporters)
 
-Accredited exporter loads carry two yes/no columns recording whether the waste was stopped or refused after being received for export. When either is answered "yes" the export never completed, so the load contributes nothing to the Waste Balance and the row is EXCLUDED with the `WASTE_STOPPED` or `WASTE_REFUSED` reason. These two checks are evaluated after the accreditation-period check and before the overseas-site and PRN/PERN checks, so a stopped or refused load is reported as such rather than as an overseas-site problem the operator cannot act on. Neither carries a VAL requirement code. They apply only to the accredited exporter template.
+Accredited exporter loads carry two yes/no columns recording whether the waste was stopped or
+refused after being received for export. When either is answered "yes" the export never completed,
+so the load contributes nothing to the Waste Balance and the row is EXCLUDED with the
+`WASTE_STOPPED` or `WASTE_REFUSED` reason. These two checks are evaluated after the
+accreditation-period check and before the overseas-site and PRN/PERN checks, so a stopped or refused
+load is reported as such rather than as an overseas-site problem the operator cannot act on. Neither
+carries a VAL requirement code. They apply only to the accredited exporter template.
 
 ### By-design non-contributing sections (`TEMPLATE_SECTION_DOES_NOT_CONTRIBUTE_TO_WASTE_BALANCE`)
 
-Some template sections never feed the Waste Balance by design rather than because of a data problem: for example the exporter "Sent on" section, the reprocessor "Processed" section on an input template, and every section of the registered-only templates. Rows in these sections are not run through the contribution rules above. Instead they are reported with the `TEMPLATE_SECTION_DOES_NOT_CONTRIBUTE_TO_WASTE_BALANCE` reason, which distinguishes "this section is not part of the balance" from a row that was assessed and excluded for missing data. This keeps the "Check Before You Submit" figures honest: these rows are not counted as data failures.
+Some template sections never feed the Waste Balance by design rather than because of a data problem:
+for example the exporter "Sent on" section, the reprocessor "Processed" section on an input
+template, and every section of the registered-only templates. Rows in these sections are not run
+through the contribution rules above. Instead they are reported with the
+`TEMPLATE_SECTION_DOES_NOT_CONTRIBUTE_TO_WASTE_BALANCE` reason, which distinguishes "this section is
+not part of the balance" from a row that was assessed and excluded for missing data. This keeps the
+"Check Before You Submit" figures honest: these rows are not counted as data failures.

@@ -10,11 +10,15 @@ Proposed
 
 When processing operations that modify large datasets, several challenges arise:
 
-1. **Partial Failure Recovery**: The system could crash mid-operation, leaving some records updated and others not
+1. **Partial Failure Recovery**: The system could crash mid-operation, leaving some records updated
+   and others not
 2. **Concurrency Control**: Multiple operations might attempt to modify the same data simultaneously
-3. **Data Consistency**: Users need to see consistent data, but full atomic transactions are not always practical
-4. **Transient Failures**: Network issues, database timeouts, and other temporary failures can interrupt processing
-5. **Operational Clarity**: Avoiding ambiguous state in production to reduce the need to access sensitive data for investigation
+3. **Data Consistency**: Users need to see consistent data, but full atomic transactions are not
+   always practical
+4. **Transient Failures**: Network issues, database timeouts, and other temporary failures can
+   interrupt processing
+5. **Operational Clarity**: Avoiding ambiguous state in production to reduce the need to access
+   sensitive data for investigation
 
 ### Technical Constraints
 
@@ -26,13 +30,16 @@ When working with large datasets (thousands to tens of thousands of records):
 
 ### Alternatives Considered
 
-**Distributed Transactions**: Not practical due to database transaction size and time limits for large-scale operations.
+**Distributed Transactions**: Not practical due to database transaction size and time limits for
+large-scale operations.
 
-**Compensating Transactions**: Would require complex rollback logic and still leave periods of inconsistent state during rollback.
+**Compensating Transactions**: Would require complex rollback logic and still leave periods of
+inconsistent state during rollback.
 
 ## Decision
 
-We will use **idempotent operations with queue-based retry mechanisms** to protect against conflicts and mitigate transient errors.
+We will use **idempotent operations with queue-based retry mechanisms** to protect against conflicts
+and mitigate transient errors.
 
 ### Core Principles
 
@@ -65,7 +72,8 @@ Handle transient failures through message queues with structured retry:
 - Dead Letter Queue (DLQ) captures operations that exhaust retry attempts for investigation
 - Queue-based processing decouples request handling from potentially long-running operations
 
-This provides automatic recovery from transient failures (network issues, database timeouts) without manual intervention.
+This provides automatic recovery from transient failures (network issues, database timeouts) without
+manual intervention.
 
 ## Consequences
 
@@ -125,4 +133,5 @@ This provides automatic recovery from transient failures (network issues, databa
 
 ## References
 
-See the [Low Level Design](../defined/summary-log-submission-lld.md) for application to summary log submission.
+See the [Low Level Design](../defined/summary-log-submission-lld.md) for application to summary log
+submission.

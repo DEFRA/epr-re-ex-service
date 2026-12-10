@@ -1,14 +1,17 @@
 # PRN State Transitions
 
-This document describes the state machine for Packaging Recycling Notes (PRNs) in
-the EPR backend: the statuses a PRN moves through, the actors permitted to drive
-each transition, the waste balance effects, and the preconditions that gate them.
+This document describes the state machine for Packaging Recycling Notes (PRNs) in the EPR backend:
+the statuses a PRN moves through, the actors permitted to drive each transition, the waste balance
+effects, and the preconditions that gate them.
 
 For related context, see:
 
-- [ADR 24: Create PRN API strategy](../decisions/0024-create-prn-api-strategy.md) - how draft PRNs are created and incrementally updated
-- [ADR 36: Event-sourced waste balance stream](../decisions/0036-event-sourced-waste-balance-stream.md) - the stream the balance effects append to
-- [ADR 49: December-waste PRNs](../decisions/0049-december-waste-prns.md) - the additive December pool the balance checks gate on
+- [ADR 24: Create PRN API strategy](../decisions/0024-create-prn-api-strategy.md) - how draft PRNs
+  are created and incrementally updated
+- [ADR 36: Event-sourced waste balance stream](../decisions/0036-event-sourced-waste-balance-stream.md) -
+  the stream the balance effects append to
+- [ADR 49: December-waste PRNs](../decisions/0049-december-waste-prns.md) - the additive December
+  pool the balance checks gate on
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -74,8 +77,8 @@ stateDiagram-v2
 ```
 
 > Both admin-portal cancellation paths (`accepted → cancelled`, PAE-1823; and
-> `awaiting_acceptance → cancelled`, PAE-1859) are driven by a service
-> maintainer via the admin portal, not a regulator-facing route.
+> `awaiting_acceptance → cancelled`, PAE-1859) are driven by a service maintainer via the admin
+> portal, not a regulator-facing route.
 
 ## Transitions in detail
 
@@ -91,94 +94,84 @@ stateDiagram-v2
 | `accepted`               | `cancelled`              | Service Maintainer   | Cancel PRN (admin portal) | `PRN_CANCELLED_AFTER_ISSUE` | Credit full balance      |
 | `awaiting_acceptance`    | `cancelled`              | Service Maintainer   | Cancel PRN (admin portal) | `PRN_CANCELLED_AFTER_ISSUE` | Credit full balance      |
 
-Accept and reject are driven by the producer through the external API; the
-admin-portal cancellation is driven by a service maintainer through a dedicated
-admin route (`admin.write` scope), which supplies the actor explicitly rather
-than inferring it from status; the remaining transitions are driven internally
-and the permitted actor is inferred from the PRN's current status.
+Accept and reject are driven by the producer through the external API; the admin-portal cancellation
+is driven by a service maintainer through a dedicated admin route (`admin.write` scope), which
+supplies the actor explicitly rather than inferring it from status; the remaining transitions are
+driven internally and the permitted actor is inferred from the PRN's current status.
 
 ## Waste balance effects
 
-The waste balance carries two figures: a **total** amount and the **available**
-amount (total less anything ringfenced by in-flight PRNs). PRNs move balance in
-two phases so that a created-but-not-yet-issued PRN cannot be double-spent:
+The waste balance carries two figures: a **total** amount and the **available** amount (total less
+anything ringfenced by in-flight PRNs). PRNs move balance in two phases so that a
+created-but-not-yet-issued PRN cannot be double-spent:
 
-- **On create** (`draft → awaiting_authorisation`): the tonnage is deducted from
-  **available** balance, ringfencing it while the PRN awaits a signatory.
-- **On issue** (`awaiting_authorisation → awaiting_acceptance`): the tonnage is
-  deducted from **total** balance, completing the spend, and the PRN number is
-  allocated.
+- **On create** (`draft → awaiting_authorisation`): the tonnage is deducted from **available**
+  balance, ringfencing it while the PRN awaits a signatory.
+- **On issue** (`awaiting_authorisation → awaiting_acceptance`): the tonnage is deducted from
+  **total** balance, completing the spend, and the PRN number is allocated.
 
 Reversals mirror whichever phases had been applied:
 
-- **Delete** (`awaiting_authorisation → deleted`) credits **available** balance,
-  releasing the creation ringfence.
-- **Cancel** (`awaiting_cancellation → cancelled`, or `accepted → cancelled`
-  or `awaiting_acceptance → cancelled` via the admin portal) credits **both**
-  total and available balance, reversing the create and issue deductions. All
-  three cancellation paths emit the same `PRN_CANCELLED_AFTER_ISSUE` event and
-  the same full credit.
+- **Delete** (`awaiting_authorisation → deleted`) credits **available** balance, releasing the
+  creation ringfence.
+- **Cancel** (`awaiting_cancellation → cancelled`, or `accepted → cancelled` or
+  `awaiting_acceptance → cancelled` via the admin portal) credits **both** total and available
+  balance, reversing the create and issue deductions. All three cancellation paths emit the same
+  `PRN_CANCELLED_AFTER_ISSUE` event and the same full credit.
 
-Accept and reject are balance-neutral: they append a status-only event to the
-stream and move no balance.
+Accept and reject are balance-neutral: they append a status-only event to the stream and move no
+balance.
 
 ### December dimension
 
-Each balance carries an additive December portion alongside the totals:
-`decemberAmount` and `decemberAvailableAmount`. Every PRN event carries a `pool`
-value (`'general' | 'december'`), resolved once when the PRN's first balance event
-is written and copied onto its later events. It is `december` when the PRN
-self-declares `isDecemberWaste` **and** the accreditation accrues December capacity
-(exporter or reprocessor-input), and `general` otherwise; a reprocessor-output PRN
-always resolves to `general` whatever it self-declares, because output
-accreditations accrue no December capacity. The `pool` value is distinct from the
-`isDecemberWaste` disclosure marker — an output PRN can disclose `true` yet carry
-`pool: general`. A `december` event moves the December portion by the same delta it
-applies to the total (a debit on create/issue, a credit on delete/cancel); a
-`general` event moves only the totals. Reversals read the event's own `pool`, so
-cancelling a December-pool PRN credits the December fields, restoring December
-capacity. The non-December figures are never stored — they are derived as
-`amount − decemberAmount` and `availableAmount − decemberAvailableAmount`.
+Each balance carries an additive December portion alongside the totals: `decemberAmount` and
+`decemberAvailableAmount`. Every PRN event carries a `pool` value (`'general' | 'december'`),
+resolved once when the PRN's first balance event is written and copied onto its later events. It is
+`december` when the PRN self-declares `isDecemberWaste` **and** the accreditation accrues December
+capacity (exporter or reprocessor-input), and `general` otherwise; a reprocessor-output PRN always
+resolves to `general` whatever it self-declares, because output accreditations accrue no December
+capacity. The `pool` value is distinct from the `isDecemberWaste` disclosure marker — an output PRN
+can disclose `true` yet carry `pool: general`. A `december` event moves the December portion by the
+same delta it applies to the total (a debit on create/issue, a credit on delete/cancel); a `general`
+event moves only the totals. Reversals read the event's own `pool`, so cancelling a December-pool
+PRN credits the December fields, restoring December capacity. The non-December figures are never
+stored — they are derived as `amount − decemberAmount` and
+`availableAmount − decemberAvailableAmount`.
 
-Accrual is **credits-only**: the December pool is fed by December-dated credit
-rows in the summary log, but a December-dated sent-on (deduction) row deducts the
-**general** balance, never the December portion. The derived non-December figure
-can therefore go transiently negative, which is why a December raise is bounded by
-the December field alone (see below). See
+Accrual is **credits-only**: the December pool is fed by December-dated credit rows in the summary
+log, but a December-dated sent-on (deduction) row deducts the **general** balance, never the
+December portion. The derived non-December figure can therefore go transiently negative, which is
+why a December raise is bounded by the December field alone (see below). See
 [ADR 49: December-waste PRNs](../decisions/0049-december-waste-prns.md).
 
 ## Preconditions
 
-- **Sufficient available balance** at create — for the pool the PRN draws on. A
-  December PRN requires `decemberAvailableAmount` to be at least the PRN tonnage; a
-  general PRN requires the derived non-December available
-  (`availableAmount − decemberAvailableAmount`). The total is not itself a
-  raise-gate. Otherwise creation is rejected.
-- **Sufficient total balance** at issue — for the same pool. A December PRN
-  requires `decemberAmount` to be at least the PRN tonnage; a general PRN requires
-  the derived non-December amount (`amount − decemberAmount`). Otherwise issue is
-  rejected.
+- **Sufficient available balance** at create — for the pool the PRN draws on. A December PRN
+  requires `decemberAvailableAmount` to be at least the PRN tonnage; a general PRN requires the
+  derived non-December available (`availableAmount − decemberAvailableAmount`). The total is not
+  itself a raise-gate. Otherwise creation is rejected.
+- **Sufficient total balance** at issue — for the same pool. A December PRN requires
+  `decemberAmount` to be at least the PRN tonnage; a general PRN requires the derived non-December
+  amount (`amount − decemberAmount`). Otherwise issue is rejected.
 - **A waste balance must exist** for the accreditation at both create and issue.
 - **The accreditation must not be suspended** at issue.
-- **Within the cancellation window** at admin-portal cancellation — an
-  `accepted` or `awaiting_acceptance` PRN issued under an accreditation for
-  compliance year Y may be cancelled up to and including 31 January of Y+1,
-  evaluated on the accreditation year the PRN was issued under, not the date
-  it was accepted (or, for `awaiting_acceptance`, not applicable since it was
-  never accepted).
+- **Within the cancellation window** at admin-portal cancellation — an `accepted` or
+  `awaiting_acceptance` PRN issued under an accreditation for compliance year Y may be cancelled up
+  to and including 31 January of Y+1, evaluated on the accreditation year the PRN was issued under,
+  not the date it was accepted (or, for `awaiting_acceptance`, not applicable since it was never
+  accepted).
 
 ## Scope
 
-Delivered: `draft`, `discarded`, `awaiting_authorisation`, `awaiting_acceptance`,
-`accepted`, `awaiting_cancellation`, `deleted`, `cancelled`, including producer
-acceptance/rejection, signatory cancellation, and service-maintainer
-cancellation of an accepted PRN (PAE-1823) or an awaiting-acceptance PRN
-(PAE-1859) via the admin portal.
+Delivered: `draft`, `discarded`, `awaiting_authorisation`, `awaiting_acceptance`, `accepted`,
+`awaiting_cancellation`, `deleted`, `cancelled`, including producer acceptance/rejection, signatory
+cancellation, and service-maintainer cancellation of an accepted PRN (PAE-1823) or an
+awaiting-acceptance PRN (PAE-1859) via the admin portal.
 
 ## Notes
 
-- A PRN must not be edited by a reprocessor/exporter once issued. Where the
-  producer has rejected it, the only action is to cancel — it cannot be re-issued.
+- A PRN must not be edited by a reprocessor/exporter once issued. Where the producer has rejected
+  it, the only action is to cancel — it cannot be re-issued.
 - "Pending" (uncommitted) waste balance is not considered here.
 
 ## Implementation

@@ -40,7 +40,8 @@ The stub presents a list of pre-configured test users with default credentials.
 
 ### Step 2: Authentication
 
-Select a user from the list and complete the authentication flow. The stub will redirect back to the admin frontend with the authentication tokens.
+Select a user from the list and complete the authentication flow. The stub will redirect back to the
+admin frontend with the authentication tokens.
 
 ## Default Test Users
 
@@ -59,7 +60,8 @@ Use the regulator accounts (EA, NRW, NIEA) for admin functionality testing.
 
 ### OIDC Configuration Not Found
 
-Ensure the `ENTRA_OIDC_WELL_KNOWN_URL` is set to `http://localhost:3010/.well-known/openid-configuration` and the entra-stub container is running:
+Ensure the `ENTRA_OIDC_WELL_KNOWN_URL` is set to
+`http://localhost:3010/.well-known/openid-configuration` and the entra-stub container is running:
 
 ```bash
 docker compose ps | grep entra-stub
@@ -82,4 +84,6 @@ curl http://localhost:3010/.well-known/openid-configuration
 
 ### Using Real Azure AD Instead of Stub
 
-If you need to test against real Azure AD, remove the environment variable overrides and configure a valid `ENTRA_CLIENT_SECRET` from Azure. The default configuration points to the actual Microsoft login endpoint.
+If you need to test against real Azure AD, remove the environment variable overrides and configure a
+valid `ENTRA_CLIENT_SECRET` from Azure. The default configuration points to the actual Microsoft
+login endpoint.

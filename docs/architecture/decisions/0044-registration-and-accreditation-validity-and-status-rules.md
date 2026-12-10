@@ -53,9 +53,9 @@ reporting cadence (registered = quarterly, accredited = monthly), and the public
    entitlement; the timestamp of the approval in status history is used for nothing else. The
    determination date must therefore be captured at grant time — it cannot be reconstructed from
    status history.
-4. **Suspension takes effect from its transition timestamp.** Loads dated on or after the
-   suspension are excluded from the waste balance. The validity window itself is unchanged, so a
-   lifted suspension reactivates with the original `validFrom`.
+4. **Suspension takes effect from its transition timestamp.** Loads dated on or after the suspension
+   are excluded from the waste balance. The validity window itself is unchanged, so a lifted
+   suspension reactivates with the original `validFrom`.
 5. **Cancellation works exactly like suspension: it takes effect from its transition timestamp.**
    Loads dated on or after the cancellation are excluded from the waste balance; the validity dates
    are never cleared or shortened. Because cancellation is terminal, a cancelled accreditation is
@@ -111,8 +111,8 @@ Issuing is the balance-debiting action, so it is blocked as soon as the accredit
 ## Consequences
 
 - Every status change is a dated event: its status-history timestamp is its effective date.
-  Suspension and cancellation consume that date directly; approval does not (Rule 3 — `validFrom`
-  is the effective date and must be captured at grant).
+  Suspension and cancellation consume that date directly; approval does not (Rule 3 — `validFrom` is
+  the effective date and must be captured at grant).
 - Consumers must always evaluate the validity window together with status history; neither alone
   answers whether an operator was live on a given date.
 - `validFrom` determines the year a PRN is attributed to, so determination dates must be recorded

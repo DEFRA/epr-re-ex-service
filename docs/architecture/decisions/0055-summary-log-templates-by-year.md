@@ -15,13 +15,13 @@ Accepted
 ## Context
 
 From 2027 operators upload summary logs on all-new templates, published on GOV.UK. The 2027
-templates may differ from the 2026 ones in their sheets, columns and validation rules, so the service
-must be able to treat them differently from the outset. The templates in use today must then be
-accepted only for 2026 uploads, and the new ones only for 2027 uploads.
+templates may differ from the 2026 ones in their sheets, columns and validation rules, so the
+service must be able to treat them differently from the outset. The templates in use today must then
+be accepted only for 2026 uploads, and the new ones only for 2027 uploads.
 
-ADR 0048 requires one summary log per year for each stream, and ADR 0053 puts the year in the address
-an upload is posted to. The year is stored on every summary log. Nothing yet connects that year to the
-template in the file:
+ADR 0048 requires one summary log per year for each stream, and ADR 0053 puts the year in the
+address an upload is posted to. The year is stored on every summary log. Nothing yet connects that
+year to the template in the file:
 
 - Validation does not read the summary log's year.
 - A template identifies itself by `__EPR_META_PROCESSING_TYPE` and `__EPR_META_TEMPLATE_VERSION`.
@@ -39,9 +39,9 @@ as the whole-number part of `__EPR_META_TEMPLATE_VERSION`, and the revision with
 decimal places. The first 2027 version is `2027.00`, and later revisions are `2027.01` up to
 `2027.99`. Each year has its own minimum version within its range.
 
-A version below 2027 is a 2026 template, which is how today's templates are numbered, so they need no
-change and stay valid for 2026 only. These numbers were checked on 4 November 2026 against the latest
-templates published on
+A version below 2027 is a 2026 template, which is how today's templates are numbered, so they need
+no change and stay valid for 2026 only. These numbers were checked on 4 November 2026 against the
+latest templates published on
 [GOV.UK](https://www.gov.uk/government/publications/summary-log-templates-for-uk-packaging-waste),
 last updated 19 May 2026:
 
@@ -104,8 +104,8 @@ processing types.
 
 1. Meta syntax, including that the template year is one the service has definitions for, and that
    the template version meets that year's minimum. Both use the template's own year, read from its
-   version. The year in the address is not used until step 2, so a template from another year
-   fails as `TEMPLATE_YEAR_MISMATCH` and not as an unrecognised version.
+   version. The year in the address is not used until step 2, so a template from another year fails
+   as `TEMPLATE_YEAR_MISMATCH` and not as an unrecognised version.
 2. Template year against the year in the address.
 3. Meta business rules, such as processing type, registration, material and accreditation.
 4. Data syntax, using the definitions for that year.
@@ -132,9 +132,9 @@ The year check comes before data syntax because the year chooses the definitions
 
 ### A year marker
 
-Templates from 2027 onwards carry a new metadata marker, `__EPR_META_TEMPLATE_YEAR`, with the year as
-a whole number. A file without the marker is a 2026 template. `__EPR_META_TEMPLATE_VERSION` stays the
-revision of a template within its year, and each year has its own minimum version.
+Templates from 2027 onwards carry a new metadata marker, `__EPR_META_TEMPLATE_YEAR`, with the year
+as a whole number. A file without the marker is a 2026 template. `__EPR_META_TEMPLATE_VERSION` stays
+the revision of a template within its year, and each year has its own minimum version.
 
 Rejected because the marker can be left off, and a file without it is then quietly read as a 2026
 template.
@@ -188,8 +188,8 @@ The 2027 templates have not been written yet. Each of them, for every processing
   version, with every later revision typed with both decimal digits, such as `2027.01`, in a cell
   formatted to two decimal places.
 - **The existing metadata markers kept**: `__EPR_META_PROCESSING_TYPE`,
-  `__EPR_META_TEMPLATE_VERSION`, `__EPR_META_MATERIAL`, `__EPR_META_REGISTRATION_NUMBER` and,
-  for accredited templates, `__EPR_META_ACCREDITATION_NUMBER`.
+  `__EPR_META_TEMPLATE_VERSION`, `__EPR_META_MATERIAL`, `__EPR_META_REGISTRATION_NUMBER` and, for
+  accredited templates, `__EPR_META_ACCREDITATION_NUMBER`.
 - **A template version agreed with the development team.** The service rejects versions below the
   2027 minimum, so a template must not be published until its version is supported.
 - **Every data section and column shared with the development team before publication.** The 2027
@@ -211,8 +211,8 @@ is unchanged.
 
 ### Risks
 
-**A 2027 template that does not state its year correctly is read as another year.** This happens
-if the version is typed wrongly or numbered the old way, such as `6.0`. The file is rejected on 2027
+**A 2027 template that does not state its year correctly is read as another year.** This happens if
+the version is typed wrongly or numbered the old way, such as `6.0`. The file is rejected on 2027
 uploads, so the mistake is visible there. On an upload for the year it is wrongly read as, it is
 validated against that year's definitions:
 
@@ -222,22 +222,22 @@ validated against that year's definitions:
   the other year's meaning.
 
 This is an authoring mistake, not one an operator can make, because the cells are hidden and locked.
-It is made once per template, so the safeguard is the template authors' checklist above, and
-testing each template with the service before it is published.
+It is made once per template, so the safeguard is the template authors' checklist above, and testing
+each template with the service before it is published.
 
 ### For the service
 
 - The rule that identifies a 2026 template, a version below 2027, is permanent.
 - Validation and submission need the summary log's year, which neither reads today.
-- The table definitions move behind a lookup by year and processing type, and every reader of
-  stored rows passes the row's year to it.
+- The table definitions move behind a lookup by year and processing type, and every reader of stored
+  rows passes the row's year to it.
 - The parser normalises placeholder values with one map, built from every template's columns before
   the template is known. It changes to read the metadata first, and then parse the tables with the
   map for that year and processing type. A map covering every year would let one year's placeholder
   values blank out real values in another year's cells.
 - The waste records export spans a registration's years, and its columns are the union of every
-  template's fields. A 2027 column renamed from a 2026 one shows as two columns, so the export
-  needs a year column to tell the two apart.
+  template's fields. A 2027 column renamed from a 2026 one shows as two columns, so the export needs
+  a year column to tell the two apart.
 - The frontend needs messages for `TEMPLATE_YEAR_MISMATCH` and `TEMPLATE_YEAR_INVALID`. They must
   ship before or with the backend change, because the frontend shows its technical-error message for
   a code it does not know.

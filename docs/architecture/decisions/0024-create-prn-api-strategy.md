@@ -8,13 +8,19 @@ Accepted
 
 ## Context
 
-We need to develop a journey for recyclers and exporters to create a Packaging Recycling Note (PRN) for a producer using one of their accreditations. The data attached to the PRN contains some initial context (issuer and accreditation details). Further data points (tonnage, recipient and notes) are added through a classic government multi-page form with a summary view before final submission. A few options have been proposed for how the data collection is orchestrated between frontend and backend API.
+We need to develop a journey for recyclers and exporters to create a Packaging Recycling Note (PRN)
+for a producer using one of their accreditations. The data attached to the PRN contains some initial
+context (issuer and accreditation details). Further data points (tonnage, recipient and notes) are
+added through a classic government multi-page form with a summary view before final submission. A
+few options have been proposed for how the data collection is orchestrated between frontend and
+backend API.
 
 ### Alternatives considered
 
 #### 1. Utilise session storage (Redis)
 
-A Redis layer and @hapi/yar are available, so the frontend could store the PRN data as part of a session.
+A Redis layer and @hapi/yar are available, so the frontend could store the PRN data as part of a
+session.
 
 ##### Advantages
 
@@ -24,11 +30,16 @@ A Redis layer and @hapi/yar are available, so the frontend could store the PRN d
 
 - introduces extra complexity on the frontend for session storage and retrieval
 - doesn't save a partial or draft PRN
-- potential added complexity for clearing session values for users creating multiple PRNs during a single session
+- potential added complexity for clearing session values for users creating multiple PRNs during a
+  single session
 
 ##### 2. Allow partial submissions on a single post endpoint
 
-The epr-backend exposes a single POST endpoint for updating a draft PRN. Each epr-frontend page within the journey submits the data it collects (e.g. tonnage, recipient or notes) to the same endpoint. The backend treats all PRN properties as optional, allowing the PRN to be completed incrementally. A separate endpoint is used to submit the PRN, at which point completeness is validated before the PRN status is set to `AWAITING_ACCEPTANCE`
+The epr-backend exposes a single POST endpoint for updating a draft PRN. Each epr-frontend page
+within the journey submits the data it collects (e.g. tonnage, recipient or notes) to the same
+endpoint. The backend treats all PRN properties as optional, allowing the PRN to be completed
+incrementally. A separate endpoint is used to submit the PRN, at which point completeness is
+validated before the PRN status is set to `AWAITING_ACCEPTANCE`
 
 ##### Advantages
 
@@ -47,7 +58,10 @@ The epr-backend exposes a single POST endpoint for updating a draft PRN. Each ep
 
 #### 3. Expose multiple single-purpose endpoints per PRN update
 
-The epr-backend exposes a set of POST endpoints, each responsible for updating a specific part of the PRN (e.g. tonnage, recipient, notes). Each page in the UI calls the corresponding endpoint for the data it collects. Validation and update logic for each data point is encapsulated within its dedicated endpoint.
+The epr-backend exposes a set of POST endpoints, each responsible for updating a specific part of
+the PRN (e.g. tonnage, recipient, notes). Each page in the UI calls the corresponding endpoint for
+the data it collects. Validation and update logic for each data point is encapsulated within its
+dedicated endpoint.
 
 ##### Advantages
 
@@ -69,11 +83,19 @@ The epr-backend exposes a set of POST endpoints, each responsible for updating a
 
 Borrowing a little bit from both options 2 and 3 we will:
 
-Create a single POST endpoint `../packaging-recycling-notes` for initial PRN creation, accepts organisationId and accreditationId and builds the barebones of the PRN from those setting it with a status of 'DRAFT'. Returns the PRN ID.
+Create a single POST endpoint `../packaging-recycling-notes` for initial PRN creation, accepts
+organisationId and accreditationId and builds the barebones of the PRN from those setting it with a
+status of 'DRAFT'. Returns the PRN ID.
 
-Create a single PATCH endpoint `../packaging-recycling-notes/{id}` for updates of tonnage, recipient details and issuer notes. This could potentially still be expanded out to be 3 separate PATCH endpoints if it's felt that is needed.
+Create a single PATCH endpoint `../packaging-recycling-notes/{id}` for updates of tonnage, recipient
+details and issuer notes. This could potentially still be expanded out to be 3 separate PATCH
+endpoints if it's felt that is needed.
 
-Create a single POST endpoint `../packaging-recycling-notes/{id}/status` for updating the PRN status. Initially this will be for the transition from `DRAFT` to `AWAITING_AUTHORISATION` or `CANCELLED`, but can be extended to accomodate other statuses later. This endpoint will handle the business logic around when and by whom different statuses can be set, as well as handling side effects such as updating waste balances.
+Create a single POST endpoint `../packaging-recycling-notes/{id}/status` for updating the PRN
+status. Initially this will be for the transition from `DRAFT` to `AWAITING_AUTHORISATION` or
+`CANCELLED`, but can be extended to accomodate other statuses later. This endpoint will handle the
+business logic around when and by whom different statuses can be set, as well as handling side
+effects such as updating waste balances.
 
 ## Consequences
 

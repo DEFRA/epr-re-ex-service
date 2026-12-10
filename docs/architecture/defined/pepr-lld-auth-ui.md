@@ -1,7 +1,6 @@
 # pEPR: Low level design - UI Authentication & Authorisation
 
-> [!WARNING]
-> This document is a work in progress and is subject to change.
+> [!WARNING] This document is a work in progress and is subject to change.
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -17,30 +16,42 @@
 
 ## Overview
 
-The EPR Frontend is accessible to users on the public network, a start page is accessible without requiring the user to be authorised. Authenticated users may be authorised to view a "link Organisation" page
+The EPR Frontend is accessible to users on the public network, a start page is accessible without
+requiring the user to be authorised. Authenticated users may be authorised to view a "link
+Organisation" page
 
 Access to the functional parts of the service is protected as follows:
 
 - **Authentication** is via Defra ID
   - Users sign in to the service via Single-Sign-On to Defra ID's Identity Providers
-- **Authorisation** is managed within the pEPR service, users are authorised to view pEPR Oraganisation data via one of two mechanisms:
-  - The presence of their Defra ID token email value in a list of users stored in each pEPR Organisation, this allows the user to "link" a Defra ID token `currentRelationship` value to a pEPR Organisation
-  - A map between the Defra ID token `currentRelationship` value and a `defraIdOrgId` value stored on each "linked" pEPR Organisation
+- **Authorisation** is managed within the pEPR service, users are authorised to view pEPR
+  Oraganisation data via one of two mechanisms:
+  - The presence of their Defra ID token email value in a list of users stored in each pEPR
+    Organisation, this allows the user to "link" a Defra ID token `currentRelationship` value to a
+    pEPR Organisation
+  - A map between the Defra ID token `currentRelationship` value and a `defraIdOrgId` value stored
+    on each "linked" pEPR Organisation
 
 ## Assumptions
 
 1. Defra ID is a mandated part of the solution
-1. That Defra ID supports multiple Identity Providers, a decision on which to use is not yet final, but it seems likely that we will only use One Login
-1. Defra ID does not yet support the ability to verify that a user legitimately represents an Organisation. We therefore must authorise their access to data previously submitted about that Organisation.
+1. That Defra ID supports multiple Identity Providers, a decision on which to use is not yet final,
+   but it seems likely that we will only use One Login
+1. Defra ID does not yet support the ability to verify that a user legitimately represents an
+   Organisation. We therefore must authorise their access to data previously submitted about that
+   Organisation.
 1. That we will have an Admin UI for the purposes of:
-   1. Editing the status of Organisations, Registrations & Accreditations in our database to "approved" so that they can be accessed by authorised users
+   1. Editing the status of Organisations, Registrations & Accreditations in our database to
+      "approved" so that they can be accessed by authorised users
    1. Viewing/Adding/Editing Users associated with an Organisation
 
 ## Auth flow
 
-Precise details of the OIDC Authentication part of the flow can be found in the [epr-frontend Defra ID documentation](https://github.com/DEFRA/epr-frontend/blob/cd386b8d8a9cd64542c08cca3b35d6464105f378/docs/defra-id-oidc-flow.md).
+Precise details of the OIDC Authentication part of the flow can be found in the
+[epr-frontend Defra ID documentation](https://github.com/DEFRA/epr-frontend/blob/cd386b8d8a9cd64542c08cca3b35d6464105f378/docs/defra-id-oidc-flow.md).
 
-The diagram below shows the Authentication & Authorisation flow, including first-time use and user management in Defra ID.
+The diagram below shows the Authentication & Authorisation flow, including first-time use and user
+management in Defra ID.
 
 ```mermaid
 flowchart LR
@@ -258,16 +269,21 @@ flowchart LR
 5. Users fall into one of three categories:
    1. Initial Users:
       1. Each pEPR Organisation can have multiple Initial Users, each with a unique email address
-      1. Their name and email address were submitted during the application process or is supplied by the regulator when approving the pEPR Organisation
+      1. Their name and email address were submitted during the application process or is supplied
+         by the regulator when approving the pEPR Organisation
       1. The regulator has had sight of this data before approving the pEPR Organisation
-      1. They receive a notification (per pEPR Organisation) to authenticate through Defra ID and access pEPR for the first time
-      1. They will subsequently be asked to confirm the "link" between their Defra ID Organisation and a pEPR Organisation they are authorised to access
+      1. They receive a notification (per pEPR Organisation) to authenticate through Defra ID and
+         access pEPR for the first time
+      1. They will subsequently be asked to confirm the "link" between their Defra ID Organisation
+         and a pEPR Organisation they are authorised to access
       1. They are the first authorised user(s) of the pEPR Organisation
    1. Added User:
-      1. They may not be listed on a pEPR Organisation before it is "linked" to a Defra ID Organisation
+      1. They may not be listed on a pEPR Organisation before it is "linked" to a Defra ID
+         Organisation
       1. They may be added to a Defra ID Organisation by a Defra ID Admin
       1. They will not be authorised to access a pEPR Organisation until it has been "linked"
-      1. They will be programmatically added as a User to a pEPR Organisation on their first authorised access to that pEPR Organisation
+      1. They will be programmatically added as a User to a pEPR Organisation on their first
+         authorised access to that pEPR Organisation
       1. They will not receive notifications from pEPR relating to authorisation
    1. Unauthorised User:
       1. They may be authenticated through Defra ID
@@ -308,7 +324,8 @@ flowchart LR
 
 ## What does a linked organisation look like?
 
-When we ask an Initial User to link a DefraId Organisation to a pEPR Organisation, we would need to store information from the DefraId token in the pEPR Organisation.
+When we ask an Initial User to link a DefraId Organisation to a pEPR Organisation, we would need to
+store information from the DefraId token in the pEPR Organisation.
 
 e.g. The database may have this additional data:
 

@@ -1,8 +1,12 @@
 # Summary Log Cross-Year Links: High Level Design
 
-Accepted with [ADR-0060](../decisions/0060-cross-year-linked-summary-log-rows.md). The mechanics are in the [LLD](./summary-log-cross-year-links-lld.md).
+Accepted with [ADR-0060](../decisions/0060-cross-year-linked-summary-log-rows.md). The mechanics are
+in the [LLD](./summary-log-cross-year-links-lld.md).
 
-An exporter can export a load in one year that is received overseas in the next, or receive a load for export in one year and export it in the next. From 2027 the operator records the completion on a 2027 row that names the 2026 row in its previous-year row ID column. Validation fills in the rest of the load from the 2026 row, and the load counts towards the 2027 balance.
+An exporter can export a load in one year that is received overseas in the next, or receive a load
+for export in one year and export it in the next. From 2027 the operator records the completion on a
+2027 row that names the 2026 row in its previous-year row ID column. Validation fills in the rest of
+the load from the 2026 row, and the load counts towards the 2027 balance.
 
 ## Where the years meet
 
@@ -22,9 +26,11 @@ flowchart LR
     ACC26 -. context .-> V
 ```
 
-- The only cross-year access is that read, at validation. Nothing is written across the year boundary.
+- The only cross-year access is that read, at validation. Nothing is written across the year
+  boundary.
 - A 2027 row state holds the complete load, so every 2027 reader treats a linked row like any other.
-- The previous year's position and accreditation join the validation context, so a 2026 change before 2027 submission supersedes the 2027 log.
+- The previous year's position and accreditation join the validation context, so a 2026 change
+  before 2027 submission supersedes the 2027 log.
 
 ## Timeline of a linked load
 
@@ -63,15 +69,27 @@ gantt
 
 ## Known gap
 
-Until 2026 closes, a 2026 resubmission or accreditation change made after 2027 is submitted leaves the 2027 waste balance stale until the next 2027 upload. Decided in [ADR-0062](../decisions/0062-prompt-later-year-reupload-after-previous-year-correction.md) ([PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302)): a 2026 upload that changes linked rows prompts the operator to upload 2027 again. Updating 2027 automatically remains follow-up work.
+Until 2026 closes, a 2026 resubmission or accreditation change made after 2027 is submitted leaves
+the 2027 waste balance stale until the next 2027 upload. Decided in
+[ADR-0062](../decisions/0062-prompt-later-year-reupload-after-previous-year-correction.md)
+([PAE-2302](https://eaflood.atlassian.net/browse/PAE-2302)): a 2026 upload that changes linked rows
+prompts the operator to upload 2027 again. Updating 2027 automatically remains follow-up work.
 
 ## Reports
 
-Each 2027 report reads only 2027 rows, so each stage of a linked load is reported once, in the year that stage happened. Two follow-ups remain. The [LLD](./summary-log-cross-year-links-lld.md#admin-and-regulator-reports) gives the detail for each report.
+Each 2027 report reads only 2027 rows, so each stage of a linked load is reported once, in the year
+that stage happened. Two follow-ups remain. The
+[LLD](./summary-log-cross-year-links-lld.md#admin-and-regulator-reports) gives the detail for each
+report.
 
-- If a 2026 row is missing supplier details, no 2027 report can be created for that registration. Only a 2026 resubmission before 2026 closes fixes it.
-- The waste-records exports carry a linked load in both years, so adding two years' exports together double-counts it.
+- If a 2026 row is missing supplier details, no 2027 report can be created for that registration.
+  Only a 2026 resubmission before 2026 closes fixes it.
+- The waste-records exports carry a linked load in both years, so adding two years' exports together
+  double-counts it.
 
 ## Out of scope
 
-- Overrides after the deadline, link edge cases ([PAE-2097](https://eaflood.atlassian.net/browse/PAE-2097), [PAE-2098](https://eaflood.atlassian.net/browse/PAE-2098)), renamed columns, per-year site approvals, refused, stopped and repatriated loads, and links across streams.
+- Overrides after the deadline, link edge cases
+  ([PAE-2097](https://eaflood.atlassian.net/browse/PAE-2097),
+  [PAE-2098](https://eaflood.atlassian.net/browse/PAE-2098)), renamed columns, per-year site
+  approvals, refused, stopped and repatriated loads, and links across streams.

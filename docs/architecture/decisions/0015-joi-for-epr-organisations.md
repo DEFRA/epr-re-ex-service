@@ -8,7 +8,8 @@ Accepted
 
 ## Context
 
-The EPR organisations collection has a deeply nested document structure with multiple levels (organisation → registrations[] → accreditations[]).
+The EPR organisations collection has a deeply nested document structure with multiple levels
+(organisation → registrations[] → accreditations[]).
 
 It needs to support CRUD operations at any level of this hierarchy.
 
@@ -26,18 +27,23 @@ Use Joi for schema validation along with MongoDB native driver for database oper
 
 ### Why Joi + Native Driver over Mongoose
 
-Mongoose requires its own connection pool management. The application already has an established MongoDB connection pool used across other repositories (form submissions, summary logs).
+Mongoose requires its own connection pool management. The application already has an established
+MongoDB connection pool used across other repositories (form submissions, summary logs).
 
 Introducing Mongoose would require maintaining two separate connection pools:
 
 - Existing native driver connection pool for form submissions and summary logs
 - Mongoose connection pool for organisations
 
-This adds unnecessary complexity and resource overhead. Using Joi with the existing native driver connection pool maintains consistency across the codebase and avoids duplicate connection management.
+This adds unnecessary complexity and resource overhead. Using Joi with the existing native driver
+connection pool maintains consistency across the codebase and avoids duplicate connection
+management.
 
 **Trade-offs:**
 
-While Mongoose provides a single schema for all CRUD operations, Joi requires separate schemas for insert and update. However, Joi's `.fork()` method allows deriving the update schema from the insert schema, minimizing duplication:
+While Mongoose provides a single schema for all CRUD operations, Joi requires separate schemas for
+insert and update. However, Joi's `.fork()` method allows deriving the update schema from the insert
+schema, minimizing duplication:
 
 ```javascript
 organisationUpdateSchema = organisationInsertSchema
@@ -51,15 +57,18 @@ organisationUpdateSchema = organisationInsertSchema
 
 Joi schemas are maintained in application code, making evolution simpler:
 
-- **Adding mandatory fields**: Set defaults for new fields, handle missing values on read (no data migration needed)
+- **Adding mandatory fields**: Set defaults for new fields, handle missing values on read (no data
+  migration needed)
 - **Renaming fields**: Support multiple schema versions in code, transform old field names on read
 - **Changing types**: Gradually migrate data in application layer using `schemaVersion` field
 
 MongoDB Native $jsonSchema requires immediate data migration:
 
 - Must migrate all existing data before enabling new required fields
-- Database-level validation changes (`collMod`) take effect immediately, requiring careful coordination with application deployments
+- Database-level validation changes (`collMod`) take effect immediately, requiring careful
+  coordination with application deployments
 
 **Better error messages:**
 
-Joi provides detailed, customizable error messages that are easier to debug than generic $jsonSchema validation errors.
+Joi provides detailed, customizable error messages that are easier to debug than generic $jsonSchema
+validation errors.

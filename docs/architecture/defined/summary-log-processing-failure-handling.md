@@ -1,11 +1,13 @@
 # Summary Log Processing Failure Handling: Low Level Design
 
-This document describes the implementation approach for handling processing failures during summary log upload and validation, preventing the frontend from polling indefinitely.
+This document describes the implementation approach for handling processing failures during summary
+log upload and validation, preventing the frontend from polling indefinitely.
 
 For related context, see:
 
 - [Summary Log Validation LLD](./summary-log-validation-lld.md) - validation pipeline details
-- [Summary Log Submission LLD](./summary-log-submission-lld.md) - submission workflow and Phase 3 `submission_failed` state
+- [Summary Log Submission LLD](./summary-log-submission-lld.md) - submission workflow and Phase 3
+  `submission_failed` state
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -39,7 +41,10 @@ For related context, see:
 
 ## Problem statement
 
-The frontend polls the backend `GET /summary-logs/{id}` endpoint waiting for the status to transition from `preprocessing` or `validating` to a terminal state (`validated`, `invalid`, or `rejected`). If the backend never updates the status, the operator is stuck in an infinite polling loop.
+The frontend polls the backend `GET /summary-logs/{id}` endpoint waiting for the status to
+transition from `preprocessing` or `validating` to a terminal state (`validated`, `invalid`, or
+`rejected`). If the backend never updates the status, the operator is stuck in an infinite polling
+loop.
 
 ### Observed failure scenarios
 
@@ -90,7 +95,8 @@ Both issues have been fixed, but the system remains vulnerable to similar failur
 
 ### Key insight
 
-The backend has no way to detect that processing has failed. It simply returns the current status from the database, which remains unchanged when failures occur silently.
+The backend has no way to detect that processing has failed. It simply returns the current status
+from the database, which remains unchanged when failures occur silently.
 
 ## Solution design
 
@@ -168,7 +174,8 @@ stateDiagram-v2
 | `validation_failed` | Processing failed before validation could complete   | Timeout tracker or CDP status check |
 | `submission_failed` | Submission failed after validation passed            | Submission error handling (Phase 3) |
 
-**Key distinction**: `invalid` means "we validated your file and found problems with the data". `validation_failed` means "we couldn't complete validation due to a technical issue".
+**Key distinction**: `invalid` means "we validated your file and found problems with the data".
+`validation_failed` means "we couldn't complete validation due to a technical issue".
 
 ## Component 1: Background timeout tracker
 
@@ -250,7 +257,8 @@ The frontend must store and pass the `uploadId` received during upload initiatio
 
 1. **Store uploadId**: When `POST /summary-logs` returns, store `uploadId` in session
 2. **Pass uploadId**: Include as query parameter in status polling requests
-3. **Handle new status**: Treat `validation_failed` like `rejected` - show error page with re-upload option
+3. **Handle new status**: Treat `validation_failed` like `rejected` - show error page with re-upload
+   option
 
 ```
 GET /summary-logs/{id}?uploadId={uploadId}

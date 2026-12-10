@@ -1,8 +1,10 @@
 # Summary Log Validation: Low Level Design
 
-This document describes the implementation approach for the validation layer in summary log processing, extending the transformation architecture defined in ADR 0019.
+This document describes the implementation approach for the validation layer in summary log
+processing, extending the transformation architecture defined in ADR 0019.
 
-For the architectural decision and rationale for the transformation pipeline, see [ADR 19: Layered Transformation Strategy for Summary Log to Waste Records](../decisions/0019-waste-record-transformation-pipeline.md).
+For the architectural decision and rationale for the transformation pipeline, see
+[ADR 19: Layered Transformation Strategy for Summary Log to Waste Records](../decisions/0019-waste-record-transformation-pipeline.md).
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -26,7 +28,8 @@ For the architectural decision and rationale for the transformation pipeline, se
 
 ## Context
 
-ADR 0019 defines a four-layer transformation architecture for processing summary logs into waste records. It anticipated the need for a separate validation layer:
+ADR 0019 defines a four-layer transformation architecture for processing summary logs into waste
+records. It anticipated the need for a separate validation layer:
 
 > "Possible enhancements: Separate validation layer if field validation becomes complex"
 
@@ -37,7 +40,9 @@ This design implements that validation layer using Joi schemas, with clean separ
 
 ### Row classification alignment
 
-This design aligns with the [Summary Log Row Validation Classification](./summary-log-row-validation-classification.md) document, which defines three row outcomes:
+This design aligns with the
+[Summary Log Row Validation Classification](./summary-log-row-validation-classification.md)
+document, which defines three row outcomes:
 
 | Outcome      | Caused by                                                                   | Effect                                        |
 | ------------ | --------------------------------------------------------------------------- | --------------------------------------------- |
@@ -45,13 +50,15 @@ This design aligns with the [Summary Log Row Validation Classification](./summar
 | **EXCLUDED** | Fails VAL011 (fields required for Waste Balance) or VAL013 (business rules) | Row submitted but excluded from Waste Balance |
 | **INCLUDED** | Passes all validation                                                       | Contributes to Waste Balance                  |
 
-The validation pipeline implements each decision point from the classification flowchart as a distinct schema or check.
+The validation pipeline implements each decision point from the classification flowchart as a
+distinct schema or check.
 
 ## Technical approach
 
 ### Validation layer in the pipeline
 
-The validation layer slots into ADR 0019's architecture, with each step mapping to a decision point in the classification flowchart:
+The validation layer slots into ADR 0019's architecture, with each step mapping to a decision point
+in the classification flowchart:
 
 | Step                                       | Flowchart Decision | Schema/Config                   | Failure Outcome |
 | ------------------------------------------ | ------------------ | ------------------------------- | --------------- |
@@ -188,7 +195,9 @@ export const RECEIVED_LOADS_FOR_REPROCESSING = {
 | `validationSchema`              | VAL010 - Joi schema applied to filled fields only. All fields marked optional. | REJECTED        |
 | `fieldsRequiredForWasteBalance` | VAL011 - Fields that must be filled for the row to contribute to Waste Balance | EXCLUDED        |
 
-**Note:** VAL013 (business rules like accreditation date range) are applied in the row transformer, not the table schema. This keeps the schema focused on field-level validation while business rules that require external context (e.g. accreditation period) live in the transformation layer.
+**Note:** VAL013 (business rules like accreditation date range) are applied in the row transformer,
+not the table schema. This keeps the schema focused on field-level validation while business rules
+that require external context (e.g. accreditation period) live in the transformation layer.
 
 ### Row transformers
 
@@ -221,11 +230,13 @@ const PROCESSING_TYPES = {
 }
 ```
 
-The same table name can have different transformers for different processing types (e.g. `SENT_ON_LOADS` for EXPORTER vs REPROCESSOR_INPUT).
+The same table name can have different transformers for different processing types (e.g.
+`SENT_ON_LOADS` for EXPORTER vs REPROCESSOR_INPUT).
 
 #### Row transformer responsibilities
 
-With the table schema now handling VAL010 (validation) and VAL011 (fields required for Waste Balance), row transformers focus on:
+With the table schema now handling VAL010 (validation) and VAL011 (fields required for Waste
+Balance), row transformers focus on:
 
 1. **Transformation** - mapping validated row data to waste record structure
 2. **VAL013 business rules** - validation requiring external context (e.g. accreditation period)
@@ -244,10 +255,7 @@ export const transformReceivedLoadsRow = (rowData, context) => {
   // VAL013: Check load date within accreditation period
   if (context.accreditation) {
     const loadDate = new Date(rowData.LOAD_DATE)
-    if (
-      loadDate < context.accreditation.startDate ||
-      loadDate > context.accreditation.endDate
-    ) {
+    if (loadDate < context.accreditation.startDate || loadDate > context.accreditation.endDate) {
       issues.push({
         code: 'LOAD_DATE_OUTSIDE_ACCREDITATION',
         field: 'LOAD_DATE',
@@ -271,7 +279,8 @@ export const transformReceivedLoadsRow = (rowData, context) => {
 
 ### Dependency injection for testability
 
-Unit tests should define minimal test schemas rather than using production schemas. The composition root injects the production registry:
+Unit tests should define minimal test schemas rather than using production schemas. The composition
+root injects the production registry:
 
 ```javascript
 // validate.js (composition root)
@@ -324,17 +333,28 @@ const validateRow = createRowValidator(TEST_SCHEMAS)
 
 ## Open questions
 
-1. **Schema reuse** - REPROCESSOR_INPUT and REPROCESSOR_OUTPUT currently identical for some tables. Share or duplicate?
-2. **Required headers** - Should header validation be a separate phase or part of data-syntax validation?
-3. **Registry unification** - Should `PROCESSING_TYPE_TABLES` (schemas) and `PROCESSING_TYPES` (transformers) be unified into a single registry per table?
-4. **Unfilled value specifics** - What are the actual placeholder values used in Excel dropdowns (e.g. "Please select...", "-- Select --")? These need to be captured in `unfilledValues` for each field.
-5. **Row transformer responsibilities** - Row transformers currently handle both transformation (mapping to waste record) and VAL013 validation (business rules). Should these be separated? Options:
+1. **Schema reuse** - REPROCESSOR_INPUT and REPROCESSOR_OUTPUT currently identical for some tables.
+   Share or duplicate?
+2. **Required headers** - Should header validation be a separate phase or part of data-syntax
+   validation?
+3. **Registry unification** - Should `PROCESSING_TYPE_TABLES` (schemas) and `PROCESSING_TYPES`
+   (transformers) be unified into a single registry per table?
+4. **Unfilled value specifics** - What are the actual placeholder values used in Excel dropdowns
+   (e.g. "Please select...", "-- Select --")? These need to be captured in `unfilledValues` for each
+   field.
+5. **Row transformer responsibilities** - Row transformers currently handle both transformation
+   (mapping to waste record) and VAL013 validation (business rules). Should these be separated?
+   Options:
    - Keep together if business rules are simple and tightly coupled to transformation
    - Separate into a `businessRulesValidator` and pure transformer if rules become complex
    - Move business rules to a schema in the table definition if they don't need external context
 
 ## Resolved questions
 
-1. **Terminology alignment** - Resolved: Use REJECTED/EXCLUDED/INCLUDED terminology from the classification document. The `loads` API response should use `included`/`excluded` rather than `valid`/`invalid`.
-2. **Schema structure** - Resolved: Replace `failure`/`concern` schemas with `unfilledValues`, `validationSchema`, and `fieldsRequiredForWasteBalance` to match the flowchart decision points.
-3. **Business rules location** - Resolved: VAL013 business rules (e.g. accreditation date range) live in row transformers, not table schemas, since they require external context.
+1. **Terminology alignment** - Resolved: Use REJECTED/EXCLUDED/INCLUDED terminology from the
+   classification document. The `loads` API response should use `included`/`excluded` rather than
+   `valid`/`invalid`.
+2. **Schema structure** - Resolved: Replace `failure`/`concern` schemas with `unfilledValues`,
+   `validationSchema`, and `fieldsRequiredForWasteBalance` to match the flowchart decision points.
+3. **Business rules location** - Resolved: VAL013 business rules (e.g. accreditation date range)
+   live in row transformers, not table schemas, since they require external context.

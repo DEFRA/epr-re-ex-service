@@ -157,13 +157,14 @@ PRN }|--|| WASTE-BALANCE : updates
 
 Producers are organisations who use packaging for products sold to consumers.
 
-This packaging can be recycled for use in a circular economy, which is a sustainable economic model that aims to eliminate waste and pollution.
+This packaging can be recycled for use in a circular economy, which is a sustainable economic model
+that aims to eliminate waste and pollution.
 
-Producers purchase PRNs/PERNs (Packaging Recycling Notes/Packaging Export Recycling Notes) from Operators to fulfil their obligations to regulators.
+Producers purchase PRNs/PERNs (Packaging Recycling Notes/Packaging Export Recycling Notes) from
+Operators to fulfil their obligations to regulators.
 
-> [!INFO]
-> Producers do not have direct access to this service,
-> their access to PRNs is via another service called RPD and there is an integration between these services.
+> [!INFO] Producers do not have direct access to this service, their access to PRNs is via another
+> service called RPD and there is an integration between these services.
 
 ### Operators
 
@@ -171,11 +172,13 @@ Operators are the regulated organisations who handle waste material.
 
 They fall into two categories of activity: reprocessors and exporters.
 
-These activities are not mutually exclusive, operators can perform both activities on the same or different materials.
+These activities are not mutually exclusive, operators can perform both activities on the same or
+different materials.
 
 #### Reprocessors
 
-Reprocessors receive waste material and recycle it into a raw material for use in the economy, e.g. paper waste is recycled into cardboard boxes.
+Reprocessors receive waste material and recycle it into a raw material for use in the economy, e.g.
+paper waste is recycled into cardboard boxes.
 
 #### Exporters
 
@@ -183,11 +186,13 @@ Exporters export waste material to a third party, e.g. a waste processing plant 
 
 ### Consultants
 
-Consultants act on behalf of multiple operators, they can usually perform the same actions as privileged users.
+Consultants act on behalf of multiple operators, they can usually perform the same actions as
+privileged users.
 
 ### Regulators
 
-The regulators are the authorities responsible for the regulation of waste material. There are four nations in the UK that have regulatory bodies:
+The regulators are the authorities responsible for the regulation of waste material. There are four
+nations in the UK that have regulatory bodies:
 
 1. England: Environment Agency
 2. Northern Ireland: Northern Ireland Environment Agency
@@ -196,13 +201,15 @@ The regulators are the authorities responsible for the regulation of waste mater
 
 ### Service Maintainers
 
-The Defra team(s) responsible for maintaining the service used by operators, consultants and regulators.
+The Defra team(s) responsible for maintaining the service used by operators, consultants and
+regulators.
 
 ## How do users access this service?
 
 Operators & consultants access this service via [this auth mechanism](pepr-lld-auth-ui.md).
 
-Service Maintainers and Regulators access this service via [this auth mechanism](pepr-lld-auth-admin-ui.md).
+Service Maintainers and Regulators access this service via
+[this auth mechanism](pepr-lld-auth-admin-ui.md).
 
 All requests to the EPR Backend API are verified with [this auth mechanism](pepr-lld-auth-api.md).
 
@@ -211,11 +218,13 @@ All requests to the EPR Backend API are verified with [this auth mechanism](pepr
 The following actions depend on the user's role:
 
 1. Create or update a user
-2. Upload a summary log, which in turn creates or updates a waste record and may update an associated waste balance
+2. Upload a summary log, which in turn creates or updates a waste record and may update an
+   associated waste balance
 3. Create or update a PRN
 4. Create or update a report
 
-Note that updating an entity _may_ include changing its `status`. See a summary of entity statuses below, or see the [Low Level Design](pepr-lld.md) for more details.
+Note that updating an entity _may_ include changing its `status`. See a summary of entity statuses
+below, or see the [Low Level Design](pepr-lld.md) for more details.
 
 ## What are the statuses of each entity?
 
@@ -269,7 +278,8 @@ stateDiagram-v2
 ```
 
 1. `preprocessing`: file uploaded to CDP Uploader, undergoing virus scan and file validation
-2. `rejected`: CDP Uploader preprocessing failed (malware detected, invalid file type, or size exceeded)
+2. `rejected`: CDP Uploader preprocessing failed (malware detected, invalid file type, or size
+   exceeded)
 3. `validating`: CDP preprocessing passed, content validation against business rules in progress
 4. `invalid`: content validation found errors
 5. `validated`: validation completed successfully, prospective modifications ready for user review
@@ -278,12 +288,25 @@ stateDiagram-v2
 
 ### Waste Record
 
-A waste record has no status of its own. Each submitted row is stamped with the outcome of its waste balance classification, decided at submission from the row's data, the accreditation in force at the time and the overseas site approvals then current. The stamp is never rewritten: it is the reading that produced the credit recorded at that submission. A read that answers "would this row count now" reclassifies against current context instead, which is why an admin export can disagree with the stamp.
+A waste record has no status of its own. Each submitted row is stamped with the outcome of its waste
+balance classification, decided at submission from the row's data, the accreditation in force at the
+time and the overseas site approvals then current. The stamp is never rewritten: it is the reading
+that produced the credit recorded at that submission. A read that answers "would this row count now"
+reclassifies against current context instead, which is why an admin export can disagree with the
+stamp.
 
 1. `INCLUDED`: the row contributes its tonnage to the waste balance
-2. `EXCLUDED`: the row was evaluated and contributes nothing — for example a PRN or PERN had already been issued on the waste, a required field is missing, the load was stopped or refused, or the overseas site was not approved at the date of export
-3. `IGNORED`: the row falls outside the accreditation's effective period, either by date or because the accreditation was suspended or cancelled at the load date. Ignored rows are not merely outside the balance: they also drop out of the valid and invalid load counts and the closed period checks
-4. `NOT_APPLICABLE`: no per-row balance decision applies. The commonest case is a table that does not feed the balance by design, such as Processed on a reprocessor input template or Sent on for an exporter, and it applies to whole submissions too when the registration has no accreditation or reports under a registered-only template
+2. `EXCLUDED`: the row was evaluated and contributes nothing — for example a PRN or PERN had already
+   been issued on the waste, a required field is missing, the load was stopped or refused, or the
+   overseas site was not approved at the date of export
+3. `IGNORED`: the row falls outside the accreditation's effective period, either by date or because
+   the accreditation was suspended or cancelled at the load date. Ignored rows are not merely
+   outside the balance: they also drop out of the valid and invalid load counts and the closed
+   period checks
+4. `NOT_APPLICABLE`: no per-row balance decision applies. The commonest case is a table that does
+   not feed the balance by design, such as Processed on a reprocessor input template or Sent on for
+   an exporter, and it applies to whole submissions too when the registration has no accreditation
+   or reports under a registered-only template
 
 ### PRN
 
@@ -307,7 +330,8 @@ A waste record has no status of its own. Each submitted row is stamped with the 
 
 #### Regulator approval and edit of Organisation, Registration and Accreditation
 
-Use case: As a Regulator, I want to edit and approve an organisation, registration and accreditation so that the service can be used by Approved Persons & PRN Signatories.
+Use case: As a Regulator, I want to edit and approve an organisation, registration and accreditation
+so that the service can be used by Approved Persons & PRN Signatories.
 
 ```mermaid
 sequenceDiagram
@@ -349,7 +373,8 @@ TBD as all MVP 1.2
 
 #### Automated addition of an Approved Person or PRN Signatory
 
-Use case: As a Regulator, I want to create an Approved Person or PRN Signatory automatically when the registration or accreditation is approved so that they can access the service.
+Use case: As a Regulator, I want to create an Approved Person or PRN Signatory automatically when
+the registration or accreditation is approved so that they can access the service.
 
 ```mermaid
 sequenceDiagram
@@ -373,7 +398,8 @@ sequenceDiagram
 
 #### Regulator adds an Approved Person or PRN Signatory
 
-Use case: As a Regulator, I want to add an Approved Person or PRN Signatory manually after the registration or accreditation has been approved so this new user can access the service.
+Use case: As a Regulator, I want to add an Approved Person or PRN Signatory manually after the
+registration or accreditation has been approved so this new user can access the service.
 
 ```mermaid
 sequenceDiagram
@@ -397,7 +423,8 @@ sequenceDiagram
 
 #### Regulator removes access from an Approved Person or PRN Signatory
 
-Use case: As a Regulator, I want to remove an Approved Person or PRN Signatory manually after the registration or accreditation has been approved so this user can no longer access the service.
+Use case: As a Regulator, I want to remove an Approved Person or PRN Signatory manually after the
+registration or accreditation has been approved so this user can no longer access the service.
 
 ```mermaid
 sequenceDiagram
@@ -441,7 +468,8 @@ sequenceDiagram
 
 #### Approved Person removes access from a User
 
-Use case: As an Approved Person, I want to remove access from a basic user so that they can no longer access the service.
+Use case: As an Approved Person, I want to remove access from a basic user so that they can no
+longer access the service.
 
 ```mermaid
 sequenceDiagram
@@ -463,7 +491,8 @@ sequenceDiagram
 
 #### User makes open month waste adjustments
 
-Use case: As a User, I want to upload a summary log with open month waste adjustments so that I can update existing waste records and see any impact on an associated waste balance.
+Use case: As a User, I want to upload a summary log with open month waste adjustments so that I can
+update existing waste records and see any impact on an associated waste balance.
 
 ```mermaid
 sequenceDiagram

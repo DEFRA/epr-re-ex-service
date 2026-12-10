@@ -6,8 +6,8 @@ Date: 2026-10-05
 
 Accepted
 
-Revised 2026-10-07 (PAE-2035): the summary-log routes are listed in full. A summary log is
-addressed by its registration and its own id, and there is no read of a year's summary log.
+Revised 2026-10-07 (PAE-2035): the summary-log routes are listed in full. A summary log is addressed
+by its registration and its own id, and there is no read of a year's summary log.
 
 Revised 2026-10-13 (PAE-2030): ADR 0052 no longer serves registrations and accreditations on their
 own. The registration and accreditation slots are address prefixes for what hangs off them, not
@@ -28,15 +28,15 @@ ADR covers what hangs off them: summary logs, reports, the waste-balance ledger 
 ## Context
 
 Every `epr-backend` route, and every page URL in the two frontends, addresses organisations,
-registrations and accreditations by their MongoDB `_id`. That id is one we made up, and it has leaked
-into our external interface.
+registrations and accreditations by their MongoDB `_id`. That id is one we made up, and it has
+leaked into our external interface.
 
 From 2027 the registration service holds accreditations, and later registrations too, and the
 organisation will live in its own service. Those services will not know our ids, and they may not
-use MongoDB at all. A 2027 accreditation arrives from the registration service with no
-`epr-backend` id, so a route that names `{accreditationId}` cannot address it. A consumer that
-already receives our ids, such as the registration service reading `GET /v1/organisations`, would
-have to carry them into its own database.
+use MongoDB at all. A 2027 accreditation arrives from the registration service with no `epr-backend`
+id, so a route that names `{accreditationId}` cannot address it. A consumer that already receives
+our ids, such as the registration service reading `GET /v1/organisations`, would have to carry them
+into its own database.
 
 The domain already issues an identifier for each of these resources, and users quote them:
 
@@ -69,13 +69,13 @@ An approved organisation, registration or accreditation is addressed by its natu
 accreditation is addressed through its registration and year. A registration or accreditation that
 has no number yet has not been approved, and it stays on the existing routes, as ADR 0052 says.
 
-A resource the domain gives no key, such as one upload of a summary log, keeps its database id
-until it is given a key of its own.
+A resource the domain gives no key, such as one upload of a summary log, keeps its database id until
+it is given a key of its own.
 
 ### Where the year goes
 
-- **A registration has no year.** It spans years unchanged, so a year never qualifies the registration
-  itself.
+- **A registration has no year.** It spans years unchanged, so a year never qualifies the
+  registration itself.
 - **The year follows the thing it applies to.** Summary logs, reports and ledgers belong to a year,
   so the year follows them.
 - **An accredited stream sits under its accreditation, and the accreditation is addressed by year.**
@@ -199,18 +199,18 @@ data proves the assumption before any key depends on it.
 - **Existing routes stay for their current consumers** until those consumers move, so nothing they
   call breaks. The registration service's read of `GET /v1/organisations` is one of them, and the
   routes for unapproved records are others.
-- **Old page URLs redirect.** Anyone with a bookmark is sent on to the new URL. In `epr-frontend` the
-  organisation the user is signed in to already carries the natural keys of its registrations and
-  accreditations. In `epr-re-ex-admin-frontend` the redirect reads the record through the existing
-  route, which returns its numbers. The regulator pages in `epr-frontend` are not signed in to one
-  organisation, so they redirect the same way. Their organisation list already returns `orgId`, so
-  they build their links from that. An unapproved record has no number, so its page URL does not
-  change. The exception is the admin pages that are of no use before the accreditation is
-  approved: its waste balance events and its overseas sites. Those pages are served by natural key only, so
-  an accreditation with no number has neither, and the registration overview shows them as not
-  applicable.
-- **The JSON editor stays on 2026 data** through the existing routes, so it never shows or edits 2027
-  data. This assumes the registration service's case management covers that work for 2027.
+- **Old page URLs redirect.** Anyone with a bookmark is sent on to the new URL. In `epr-frontend`
+  the organisation the user is signed in to already carries the natural keys of its registrations
+  and accreditations. In `epr-re-ex-admin-frontend` the redirect reads the record through the
+  existing route, which returns its numbers. The regulator pages in `epr-frontend` are not signed in
+  to one organisation, so they redirect the same way. Their organisation list already returns
+  `orgId`, so they build their links from that. An unapproved record has no number, so its page URL
+  does not change. The exception is the admin pages that are of no use before the accreditation is
+  approved: its waste balance events and its overseas sites. Those pages are served by natural key
+  only, so an accreditation with no number has neither, and the registration overview shows them as
+  not applicable.
+- **The JSON editor stays on 2026 data** through the existing routes, so it never shows or edits
+  2027 data. This assumes the registration service's case management covers that work for 2027.
 - **The admin listing of every accreditation, including those with no registration, covers 2026
   only.** It is not rebuilt for 2027 accreditations.
 
@@ -235,8 +235,8 @@ data proves the assumption before any key depends on it.
 - **Cutover.** The change is wide but shallow: every route and page changes the same way. Three ways
   to land it were discussed:
   - in one go, across the whole stack
-  - page by page, with each new route also returning the database ids so the pages not yet moved
-    can still build their links
+  - page by page, with each new route also returning the database ids so the pages not yet moved can
+    still build their links
   - layer by layer: the API and frontends first, then the ports, then storage
 
   Doing it in one go blocks the other workstream for as long as it takes, and may leave the

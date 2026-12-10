@@ -8,13 +8,15 @@ Accepted
 
 ## Context
 
-Non-prod environments seed data at startup via `createSeedData()` in `src/common/helpers/collections/create-update.js`. Currently, this seeds:
+Non-prod environments seed data at startup via `createSeedData()` in
+`src/common/helpers/collections/create-update.js`. Currently, this seeds:
 
 1. **Form submissions** (raw DEFRA Forms data) from static JSON fixtures
 2. **EPR organisations** from 4 static JSON files in `src/data/fixtures/common/epr-organisations/`
 3. **Waste records** from static JSON fixtures
 
-The 4 EPR organisation fixtures only represent organisations in the "created" status. This is insufficient for testing, which requires organisations in various states:
+The 4 EPR organisation fixtures only represent organisations in the "created" status. This is
+insufficient for testing, which requires organisations in various states:
 
 - **Approved** organisations (with approved registrations/accreditations)
 - **Active** organisations (linked to DefraId, with active registrations/accreditations)
@@ -23,7 +25,8 @@ The 4 EPR organisation fixtures only represent organisations in the "created" st
 
 Maintaining static JSON files for every state combination is impractical due to:
 
-- The complexity of status transitions (organisation, registration, and accreditation statuses must be consistent)
+- The complexity of status transitions (organisation, registration, and accreditation statuses must
+  be consistent)
 - The need for valid cross-references (e.g., `linkedDefraOrganisation`, `accreditationId`)
 - Duplication of large JSON structures with minor variations
 
@@ -31,7 +34,8 @@ Maintaining static JSON files for every state combination is impractical due to:
 
 Adopt a **hybrid approach** that combines:
 
-1. **Static JSON fixtures** for baseline "created" organisations (preserves full data model documentation)
+1. **Static JSON fixtures** for baseline "created" organisations (preserves full data model
+   documentation)
 2. **Programmatic scenarios** for state variations using builder functions
 
 The implementation will:
@@ -109,7 +113,8 @@ The implementation leverages existing repository validation:
 1. `organisationsRepository.insert()` validates against `organisationInsertSchema`
 2. `organisationsRepository.replace()` validates against `organisationReplaceSchema`
 
-If scenarios produce invalid data, seeding fails with descriptive error messages. This was verified during development when initial implementation had:
+If scenarios produce invalid data, seeding fails with descriptive error messages. This was verified
+during development when initial implementation had:
 
 - Non-UUID values for `linkedDefraOrganisation.orgId` (required UUID)
 - Invalid role values (required `initial_user` or `standard_user`)
@@ -145,7 +150,8 @@ The implementation handles eventual consistency in the in-memory repository by:
 
 ### Using `/v1/dev/` endpoints
 
-The existing `PATCH /v1/dev/organisations/{id}` endpoint could be used to modify organisations after seeding. However:
+The existing `PATCH /v1/dev/organisations/{id}` endpoint could be used to modify organisations after
+seeding. However:
 
 - Requires an existing organisation to patch (doesn't solve creation)
 - Bypasses domain validation (can create invalid state)

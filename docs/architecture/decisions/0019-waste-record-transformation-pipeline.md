@@ -8,18 +8,22 @@ Accepted
 
 ## Context
 
-The EPR system processes summary logs (Excel files) uploaded by operators containing waste data. These summary logs have significant variation:
+The EPR system processes summary logs (Excel files) uploaded by operators containing waste data.
+These summary logs have significant variation:
 
 - **Different processing types** (REPROCESSOR_INPUT, REPROCESSOR_OUTPUT, EXPORTER)
-- **Different tables within each type** (RECEIVED_LOADS_FOR_REPROCESSING, REPROCESSED_LOADS, SENT_ON_LOADS, etc.)
+- **Different tables within each type** (RECEIVED_LOADS_FOR_REPROCESSING, REPROCESSED_LOADS,
+  SENT_ON_LOADS, etc.)
 - **Different data requirements per table** (different columns, validation rules, mappings)
 - **Evolving requirements** - new processing types and tables will be added as the system expands
 
-The system must transform this varied input into standardized waste records with version history, while being easily extensible as new requirements emerge.
+The system must transform this varied input into standardized waste records with version history,
+while being easily extensible as new requirements emerge.
 
 ### Key Challenge
 
-How do we design a transformation pipeline that can be extended at multiple levels of granularity without requiring changes to core transformation logic?
+How do we design a transformation pipeline that can be extended at multiple levels of granularity
+without requiring changes to core transformation logic?
 
 Extension points needed:
 
@@ -34,11 +38,17 @@ Implement a **four-layer transformation architecture** with explicit extension p
 
 ### Layer 1: Summary Log Level (Processing Type Dispatch)
 
-Route summary logs to appropriate table transformers based on `PROCESSING_TYPE` metadata via a dispatch map.
+Route summary logs to appropriate table transformers based on `PROCESSING_TYPE` metadata via a
+dispatch map.
 
-A **dispatch map** is a nested object that maps keys (processing types and table names) to functions. Instead of using conditional logic (if/else or switch statements), we look up the appropriate function in the map: `PROCESSING_TYPES[processingType][tableName]`. This makes the routing logic data rather than code, enabling extension by adding map entries rather than modifying logic.
+A **dispatch map** is a nested object that maps keys (processing types and table names) to
+functions. Instead of using conditional logic (if/else or switch statements), we look up the
+appropriate function in the map: `PROCESSING_TYPES[processingType][tableName]`. This makes the
+routing logic data rather than code, enabling extension by adding map entries rather than modifying
+logic.
 
-Note: The summary log's `SPREADSHEET_TYPE` is validated against the registration's `wasteProcessingType` upstream before transformation.
+Note: The summary log's `SPREADSHEET_TYPE` is validated against the registration's
+`wasteProcessingType` upstream before transformation.
 
 ```javascript
 const PROCESSING_TYPES = {
@@ -59,11 +69,13 @@ const PROCESSING_TYPES = {
 }
 ```
 
-**Extension**: Add entries to the dispatch map. Tables with identical names can have different transformers if business logic differs between processing types.
+**Extension**: Add entries to the dispatch map. Tables with identical names can have different
+transformers if business logic differs between processing types.
 
 ### Layer 2: Table Level (Generic Table Iteration)
 
-Generic `transformTable()` function handles mechanics (iteration, version creation, update detection) and delegates row-specific logic to row transformers.
+Generic `transformTable()` function handles mechanics (iteration, version creation, update
+detection) and delegates row-specific logic to row transformers.
 
 - Iterates over rows in table
 - Maps row array values to object using headers
@@ -95,7 +107,8 @@ export const transformReceivedLoadsRow = (rowData, rowIndex) => {
 }
 ```
 
-**Extension**: Create new row transformer function and add to `PROCESSING_TYPES` map. No changes to `transformTable` or `transformFromSummaryLog` required.
+**Extension**: Create new row transformer function and add to `PROCESSING_TYPES` map. No changes to
+`transformTable` or `transformFromSummaryLog` required.
 
 ### Layer 4: Field Level (Within Row Transformers)
 
@@ -106,31 +119,41 @@ Field-specific validation, mapping, and business rules within each row transform
 - Business rules (conditional logic, calculated fields)
 - Data enrichment (lookups, defaults)
 
-Note: Current implementation throws on validation failure. Future iterations would likely return a result object to capture multiple validation failures per summary log.
+Note: Current implementation throws on validation failure. Future iterations would likely return a
+result object to capture multiple validation failures per summary log.
 
 **Extension**: Add custom logic within transformer functions.
 
 ## Rationale
 
-**Dispatch map is data, not code**: Adding new processing types or table transformers requires adding entries to the dispatch map, not modifying core transformation logic. This follows the Open/Closed Principle.
+**Dispatch map is data, not code**: Adding new processing types or table transformers requires
+adding entries to the dispatch map, not modifying core transformation logic. This follows the
+Open/Closed Principle.
 
-**Separation of mechanics and semantics**: Generic `transformTable` handles iteration and versioning (mechanics), while row transformers handle table-specific business logic (semantics). This enables reuse and clear separation of concerns.
+**Separation of mechanics and semantics**: Generic `transformTable` handles iteration and versioning
+(mechanics), while row transformers handle table-specific business logic (semantics). This enables
+reuse and clear separation of concerns.
 
-**Customization at any level**: The four-layer architecture provides extension points at the exact granularity needed - processing type, table, row, or field.
+**Customization at any level**: The four-layer architecture provides extension points at the exact
+granularity needed - processing type, table, row, or field.
 
-**Upfront loading prevents N+1**: All existing waste records for a registration are loaded upfront and converted to a `Map<"type:rowId", WasteRecord>` for O(1) lookup during transformation. This prevents hundreds of individual database queries when processing large summary logs.
+**Upfront loading prevents N+1**: All existing waste records for a registration are loaded upfront
+and converted to a `Map<"type:rowId", WasteRecord>` for O(1) lookup during transformation. This
+prevents hundreds of individual database queries when processing large summary logs.
 
 ## Consequences
 
 ### Positive
 
-✅ **Extensible at multiple levels**: Add new processing types, tables, or field logic without modifying existing code
+✅ **Extensible at multiple levels**: Add new processing types, tables, or field logic without
+modifying existing code
 
 ✅ **Reusable transformers**: Same row transformer can be used across multiple processing types
 
 ✅ **Independent testing**: Each layer can be tested independently with minimal fixtures
 
-✅ **Self-documenting**: The `PROCESSING_TYPES` map serves as documentation of supported combinations
+✅ **Self-documenting**: The `PROCESSING_TYPES` map serves as documentation of supported
+combinations
 
 ### Negative
 
@@ -143,7 +166,8 @@ Note: Current implementation throws on validation failure. Future iterations wou
 **Adding new table types**:
 
 1. Create row transformer in `row-transformers/<table-name>.js`
-2. Export transformer function with signature `(rowData, rowIndex) => { wasteRecordType, rowId, data }`
+2. Export transformer function with signature
+   `(rowData, rowIndex) => { wasteRecordType, rowId, data }`
 3. Add to `PROCESSING_TYPES` map
 4. Write unit tests
 
@@ -155,6 +179,9 @@ Note: Current implementation throws on validation failure. Future iterations wou
 
 ## Related Decisions
 
-- [ADR 0017: Decouple spreadsheet data extraction from layout using markers](0017-decouple-spreadsheet-data-extraction-from-layout-using-markers.md) - Upstream extraction feeds this transformation pipeline
-- [ADR 0015: Use Joi + MongoDB Native Driver](0015-joi-for-epr-organisations.md) - Repository pattern and validation approach (not detailed here as it's established practice)
-- [ADR 0012: Forms data physical data model](0012-forms-physical-data-model.md) - Related approach to versioned document storage
+- [ADR 0017: Decouple spreadsheet data extraction from layout using markers](0017-decouple-spreadsheet-data-extraction-from-layout-using-markers.md) -
+  Upstream extraction feeds this transformation pipeline
+- [ADR 0015: Use Joi + MongoDB Native Driver](0015-joi-for-epr-organisations.md) - Repository
+  pattern and validation approach (not detailed here as it's established practice)
+- [ADR 0012: Forms data physical data model](0012-forms-physical-data-model.md) - Related approach
+  to versioned document storage

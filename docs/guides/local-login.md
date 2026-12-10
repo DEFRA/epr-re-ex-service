@@ -78,7 +78,8 @@ Click **Add relationship** to complete the login.
 
 ## Finding the Organisation ID in MongoDB
 
-The Organisation ID must match the `linkedDefraOrganisation.orgId` field stored in MongoDB. This is a UUID generated when the database is seeded.
+The Organisation ID must match the `linkedDefraOrganisation.orgId` field stored in MongoDB. This is
+a UUID generated when the database is seeded.
 
 Connect to MongoDB and run:
 
@@ -122,9 +123,12 @@ Visit http://localhost:3000/auth/organisation to force organisation reselection.
 
 ### Defra ID Stub - Login link not appearing
 
-After adding a relationship, you should see a "Registered users" screen with a **Log in** link next to your email. If the Log in link doesn't render, navigate back to http://localhost:3000 and click Sign in again - the stub will remember your registered user.
+After adding a relationship, you should see a "Registered users" screen with a **Log in** link next
+to your email. If the Log in link doesn't render, navigate back to http://localhost:3000 and click
+Sign in again - the stub will remember your registered user.
 
-Also consider running the DefraId stub container locally, instead of the latest published image. Example:
+Also consider running the DefraId stub container locally, instead of the latest published image.
+Example:
 
 ```yaml
 # ...

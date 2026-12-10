@@ -6,23 +6,28 @@ Accepted
 
 ## Context
 
-Reprocessors and exporters must submit monthly (accredited) or quarterly (registered) reports to regulatory agencies containing:
+Reprocessors and exporters must submit monthly (accredited) or quarterly (registered) reports to
+regulatory agencies containing:
 
 - Tonnage data (received, recycled/exported, sent on)
 - Supplier and destination facility details
 - PRN/PERN issuance and financial data
 
-Current system has operational collections (`summary-logs`, `waste-records`, `waste-balances`, `packaging-recycling-notes`) but needs optimised reporting collection for regulatory exports.
+Current system has operational collections (`summary-logs`, `waste-records`, `waste-balances`,
+`packaging-recycling-notes`) but needs optimised reporting collection for regulatory exports.
 
 ## Decision
 
 Create a single `reports` collection where each document is a standalone submission containing:
 
-- All period-key fields denormalised directly on the document (`organisationId`, `registrationId`, `year`, `cadence`, `period`, `startDate`, `endDate`, `dueDate`)
+- All period-key fields denormalised directly on the document (`organisationId`, `registrationId`,
+  `year`, `cadence`, `period`, `startDate`, `endDate`, `dueDate`)
 - A `submissionNumber` to support multiple submissions per period (e.g. closed-month adjustments)
 - All field data and a full status audit trail in a PRN-style status object
 
-The `periodic-reports` listing view (one entry per `(organisationId, registrationId, year)`, with nested period slots) is computed at read time by grouping and projecting report documents in the application layer rather than being stored as a separate collection.
+The `periodic-reports` listing view (one entry per `(organisationId, registrationId, year)`, with
+nested period slots) is computed at read time by grouping and projecting report documents in the
+application layer rather than being stored as a separate collection.
 
 ## Design Decisions
 
@@ -30,21 +35,36 @@ The `periodic-reports` listing view (one entry per `(organisationId, registratio
 
 **Previous approach** maintained two collections:
 
-- `periodic-reports` — one document per `(organisationId, registrationId, year)`; nested `reports` map keyed by cadence then period; each slot held `startDate`, `endDate`, `dueDate`, `currentReportId`, `previousReportIds`.
+- `periodic-reports` — one document per `(organisationId, registrationId, year)`; nested `reports`
+  map keyed by cadence then period; each slot held `startDate`, `endDate`, `dueDate`,
+  `currentReportId`, `previousReportIds`.
 - `reports` — standalone submission documents with all field data and status history.
 
-The `periodic-reports` collection was intended to optimise the initial read that lists all available reporting periods for an organisation/registration across years. That optimisation can be achieved equally well at read time: `findPeriodicReports` queries only a small projection of fields from the `reports` collection (id, submissionNumber, period keys, `status.currentStatus`) and groups them in-application. The extra write path, the two-phase create (insert report then upsert slot), and the dual-collection operational overhead are eliminated.
+The `periodic-reports` collection was intended to optimise the initial read that lists all available
+reporting periods for an organisation/registration across years. That optimisation can be achieved
+equally well at read time: `findPeriodicReports` queries only a small projection of fields from the
+`reports` collection (id, submissionNumber, period keys, `status.currentStatus`) and groups them
+in-application. The extra write path, the two-phase create (insert report then upsert slot), and the
+dual-collection operational overhead are eliminated.
 
 **Why single collection was chosen**
 
-- **Simpler writes**: `createReport` is a single document insert; no separate slot upsert on `periodic-reports`.
+- **Simpler writes**: `createReport` is a single document insert; no separate slot upsert on
+  `periodic-reports`.
 - **Simpler deletes**: `deleteReport` is a hard `findOneAndDelete`; no slot bookkeeping.
-- **Read-time grouping is cheap**: `findPeriodicReports` uses a partial projection and groups in-application. The query is covered by the compound `(organisationId, registrationId)` index.
-- **Integrity via unique index**: a unique index on `(organisationId, registrationId, year, cadence, period, submissionNumber)` is enforced by MongoDB, giving the same uniqueness guarantee the old `periodic-reports` unique key provided, without a separate collection.
+- **Read-time grouping is cheap**: `findPeriodicReports` uses a partial projection and groups
+  in-application. The query is covered by the compound `(organisationId, registrationId)` index.
+- **Integrity via unique index**: a unique index on
+  `(organisationId, registrationId, year, cadence, period, submissionNumber)` is enforced by
+  MongoDB, giving the same uniqueness guarantee the old `periodic-reports` unique key provided,
+  without a separate collection.
 
 ### `submissionNumber`
 
-Each report document carries a `submissionNumber` (integer, default `1`). The unique index includes `submissionNumber`, which means a second submission for the same period can be stored as `submissionNumber: 2` once the original has been submitted. This supports future closed-month adjustment workflows without a schema change.
+Each report document carries a `submissionNumber` (integer, default `1`). The unique index includes
+`submissionNumber`, which means a second submission for the same period can be stored as
+`submissionNumber: 2` once the original has been submitted. This supports future closed-month
+adjustment workflows without a schema change.
 
 ### PRN-style status object
 
@@ -110,16 +130,22 @@ The `status` field is an object rather than a flat string + history array:
 }
 ```
 
-Named slots (`created`, `ready`, `submitted`) allow direct field access without scanning the history array. The `STATUS_TO_SLOT` map drives this: `{ in_progress → created, ready_to_submit → ready, submitted → submitted }`.
+Named slots (`created`, `ready`, `submitted`) allow direct field access without scanning the history
+array. The `STATUS_TO_SLOT` map drives this:
+`{ in_progress → created, ready_to_submit → ready, submitted → submitted }`.
 
-Active statuses are `in_progress` and `ready_to_submit`; `submitted` is terminal. `superseded` and `deleted` statuses have been removed — deletion is a hard delete of the document.
+Active statuses are `in_progress` and `ready_to_submit`; `submitted` is terminal. `superseded` and
+`deleted` statuses have been removed — deletion is a hard delete of the document.
 
 ### `ReportPerPeriod` computed view
 
-`findPeriodicReports` returns a nested `PeriodicReport[]` structure computed in-application. Each period slot contains:
+`findPeriodicReports` returns a nested `PeriodicReport[]` structure computed in-application. Each
+period slot contains:
 
-- `current` — a `ReportSummary` (`{ id, status, submissionNumber }`) for the active (non-submitted) report, or `null`
-- `previousSubmissions` — array of `ReportSummary` objects for all submitted reports on that slot, sorted by `submissionNumber` descending
+- `current` — a `ReportSummary` (`{ id, status, submissionNumber }`) for the active (non-submitted)
+  report, or `null`
+- `previousSubmissions` — array of `ReportSummary` objects for all submitted reports on that slot,
+  sorted by `submissionNumber` descending
 
 ## Data Flow
 
@@ -306,7 +332,11 @@ erDiagram
 | `reports`  | `{ organisationId: 1, registrationId: 1, year: 1, cadence: 1, period: 1, submissionNumber: 1 }` | unique                                                                     |
 | `reports`  | `{ organisationId: 1, registrationId: 1, year: 1, cadence: 1, period: 1 }`                      | unique, partial: `status.currentStatus $in [in_progress, ready_to_submit]` |
 
-The compound unique index enforces one document per submission slot. The partial unique index (`reports_one_active_draft_per_slot`) enforces that at most one active draft (`in_progress` or `ready_to_submit`) can exist for a given `(organisationId, registrationId, year, cadence, period)` at any time, regardless of `submissionNumber`. Both violations produce a duplicate key error (code 11000), translated to a `409 Conflict` response.
+The compound unique index enforces one document per submission slot. The partial unique index
+(`reports_one_active_draft_per_slot`) enforces that at most one active draft (`in_progress` or
+`ready_to_submit`) can exist for a given `(organisationId, registrationId, year, cadence, period)`
+at any time, regardless of `submissionNumber`. Both violations produce a duplicate key error (code
+11000), translated to a `409 Conflict` response.
 
 ## Example
 

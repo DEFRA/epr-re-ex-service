@@ -1,7 +1,6 @@
 # pEPR Low level design
 
-> [!WARNING]
-> This document is a work in progress and is subject to change.
+> [!WARNING] This document is a work in progress and is subject to change.
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -113,9 +112,19 @@ TBD
 
 #### Disambiguation
 
-The Waste Record is the entity used to track key reporting data uploaded by Summary Logs. Updating a row does not rewrite a stored document: a submission writes one row state per row, holding that row's data and its waste balance classification, and the row's history is the set of states carrying its identity. A state is written once and never edited, so two submissions reporting the same content for a row under the same template share one state document, which records the submissions that reported it.
+The Waste Record is the entity used to track key reporting data uploaded by Summary Logs. Updating a
+row does not rewrite a stored document: a submission writes one row state per row, holding that
+row's data and its waste balance classification, and the row's history is the set of states carrying
+its identity. A state is written once and never edited, so two submissions reporting the same
+content for a row under the same template share one state document, which records the submissions
+that reported it.
 
-The Waste Balance is the running total in tonnes of waste received minus PRNs issued. It is held as a per-accreditation append-only event stream: each balance-affecting business operation (a summary log submission, a PRN transition) appends one immutable event carrying the resulting `closingBalance`. The current balance is the `closingBalance` on the highest-numbered event — a single indexed read, with no separately materialised total to drift. See [ADR-0036](../decisions/0036-event-sourced-waste-balance-stream.md) for the design rationale.
+The Waste Balance is the running total in tonnes of waste received minus PRNs issued. It is held as
+a per-accreditation append-only event stream: each balance-affecting business operation (a summary
+log submission, a PRN transition) appends one immutable event carrying the resulting
+`closingBalance`. The current balance is the `closingBalance` on the highest-numbered event — a
+single indexed read, with no separately materialised total to drift. See
+[ADR-0036](../decisions/0036-event-sourced-waste-balance-stream.md) for the design rationale.
 
 #### User Journey
 
@@ -162,8 +171,8 @@ For detailed Summary Log LLDs, see the following:
 
 #### Entity Relationships
 
-> [!NOTE]
-> `accreditationId` is `null` rather than absent on a row state whose registration has no accreditation, so registered-only reporting has the same identity shape as accredited reporting.
+> [!NOTE] `accreditationId` is `null` rather than absent on a row state whose registration has no
+> accreditation, so registered-only reporting has the same identity shape as accredited reporting.
 
 ```mermaid
 erDiagram
@@ -295,11 +304,15 @@ erDiagram
   WASTE-BALANCE-EVENT ||--|| STREAM-BALANCE-SNAPSHOT : "closingBalance"
 ```
 
-The examples below all report under the `REPROCESSOR_INPUT` template, so `data` is keyed by that template's column names. `contentHash` is omitted throughout: it is derived from `processingType`, `data` and `classification`, and is stripped again on read.
+The examples below all report under the `REPROCESSOR_INPUT` template, so `data` is keyed by that
+template's column names. `contentHash` is omitted throughout: it is derived from `processingType`,
+`data` and `classification`, and is stripped again on read.
 
 #### Waste Record Type: Received
 
-Row `1001` was reported in two submissions: the first named the supplier as `Acme Waste`, the second corrected it to `Acme Waste Ltd`. No weight changed, so both readings classify the same way — but the data differs, so the row has two state documents.
+Row `1001` was reported in two submissions: the first named the supplier as `Acme Waste`, the second
+corrected it to `Acme Waste Ltd`. No weight changed, so both readings classify the same way — but
+the data differs, so the row has two state documents.
 
 ```json5
 {
@@ -371,13 +384,22 @@ Row `1001` was reported in two submissions: the first named the supplier as `Acm
 }
 ```
 
-Where all their constituent fields are present and valid, the upload validates two identities across these weights, on the values as submitted: `NET_WEIGHT` is `GROSS_WEIGHT` less `TARE_WEIGHT` and `PALLET_WEIGHT`, and `TONNAGE_RECEIVED_FOR_RECYCLING` is `NET_WEIGHT` less `WEIGHT_OF_NON_TARGET_MATERIALS`, times the recyclable proportion, less a further 0.15% where the bailing wire protocol applies. The write then rounds each stored weight to two decimal places and re-derives `NET_WEIGHT` from its rounded components, so the first identity still holds exactly in the stored row; the second holds only to the rounding.
+Where all their constituent fields are present and valid, the upload validates two identities across
+these weights, on the values as submitted: `NET_WEIGHT` is `GROSS_WEIGHT` less `TARE_WEIGHT` and
+`PALLET_WEIGHT`, and `TONNAGE_RECEIVED_FOR_RECYCLING` is `NET_WEIGHT` less
+`WEIGHT_OF_NON_TARGET_MATERIALS`, times the recyclable proportion, less a further 0.15% where the
+bailing wire protocol applies. The write then rounds each stored weight to two decimal places and
+re-derives `NET_WEIGHT` from its rounded components, so the first identity still holds exactly in
+the stored row; the second holds only to the rounding.
 
-A third submission repeating the corrected row writes no third document: under the same template, the row's `data` and `classification` hash to the same identity, so that submission's id joins the second document's `summaryLogIds`.
+A third submission repeating the corrected row writes no third document: under the same template,
+the row's `data` and `classification` hash to the same identity, so that submission's id joins the
+second document's `summaryLogIds`.
 
 #### Waste Record Type: processed
 
-The reprocessed loads table on a reprocessor input template feeds no waste balance decision, so its rows are stamped `NOT_APPLICABLE` even under a live accreditation.
+The reprocessed loads table on a reprocessor input template feeds no waste balance decision, so its
+rows are stamped `NOT_APPLICABLE` even under a live accreditation.
 
 ```json5
 {
@@ -406,7 +428,8 @@ The reprocessed loads table on a reprocessor input template feeds no waste balan
 
 #### Waste Record Type: sentOn
 
-Waste sent on leaves the reprocessor, so an included sent-on row carries a negative `transactionAmount` and debits the balance the received loads credited.
+Waste sent on leaves the reprocessor, so an included sent-on row carries a negative
+`transactionAmount` and debits the balance the received loads credited.
 
 ```json5
 {
@@ -436,11 +459,23 @@ Waste sent on leaves the reprocessor, so an included sent-on row carries a negat
 
 #### Waste Balance
 
-The waste balance is an **event-sourced stream**. The authoritative design — the event taxonomy, the on-the-wire event shape, the frozen-`creditTotal` delta arithmetic, decimal handling, concurrency, and partial-failure recovery — lives in [ADR-0036](../decisions/0036-event-sourced-waste-balance-stream.md) and is not restated here. In summary: each balance-affecting business operation (a summary-log submission or a PRN transition) appends one immutable event to a per-`(registrationId, accreditationId)` stream carrying `openingBalance` and `closingBalance` snapshots. The current balance is the `closingBalance` on the highest-numbered event — a single indexed read, with no embedded `transactions[]` array and no separately materialised total to drift.
+The waste balance is an **event-sourced stream**. The authoritative design — the event taxonomy, the
+on-the-wire event shape, the frozen-`creditTotal` delta arithmetic, decimal handling, concurrency,
+and partial-failure recovery — lives in
+[ADR-0036](../decisions/0036-event-sourced-waste-balance-stream.md) and is not restated here. In
+summary: each balance-affecting business operation (a summary-log submission or a PRN transition)
+appends one immutable event to a per-`(registrationId, accreditationId)` stream carrying
+`openingBalance` and `closingBalance` snapshots. The current balance is the `closingBalance` on the
+highest-numbered event — a single indexed read, with no embedded `transactions[]` array and no
+separately materialised total to drift.
 
 ##### PRN transition → event mapping
 
-PRN status is a projection of the stream: each balance-affecting PRN transition appends one event, and the two-phase lifecycle is why `amount` and `availableAmount` are separate fields. The event kinds are defined in [ADR-0036](../decisions/0036-event-sourced-waste-balance-stream.md#event-taxonomy-v1); their balance effects:
+PRN status is a projection of the stream: each balance-affecting PRN transition appends one event,
+and the two-phase lifecycle is why `amount` and `availableAmount` are separate fields. The event
+kinds are defined in
+[ADR-0036](../decisions/0036-event-sourced-waste-balance-stream.md#event-taxonomy-v1); their balance
+effects:
 
 | PRN transition                                 | Stream event                | Balance effect                                                     |
 | ---------------------------------------------- | --------------------------- | ------------------------------------------------------------------ |
@@ -451,9 +486,25 @@ PRN status is a projection of the stream: each balance-affecting PRN transition 
 | `AWAITING_ACCEPTANCE → ACCEPTED`               | `prn-accepted`              | None — lifecycle only                                              |
 | Rejection of an issued PRN                     | `prn-rejected`              | None — lifecycle only                                              |
 
-Each balance-affecting PRN event carries a `pool` value (`'general' | 'december'`), resolved **once** when the PRN's first balance event is written and then copied onto every later event that PRN produces. It is `december` when the PRN self-declares `isDecemberWaste` **and** the accreditation accrues December capacity (exporter or reprocessor-input), and `general` otherwise; a reprocessor-output PRN always resolves to `general` whatever it self-declares, because output accreditations accrue no December capacity. The `pool` value is distinct from the PRN's `isDecemberWaste` disclosure marker and is not read from it per event — an output PRN can disclose `isDecemberWaste: true` yet carry `pool: general`. It is carried on the wire only when `december`; absent coalesces to `general`, so every general PRN's payload and every pre-feature event stay byte-identical. A `december` event moves `decemberAmount` / `decemberAvailableAmount` by the same delta it applies to the total fields above; a `general` event moves only the totals. Reversals read the event's own `pool`, so cancelling a December-pool PRN credits the December fields, restoring December capacity. `nonDecember` is never stored — it is `amount − decemberAmount` (and the available equivalent). See [ADR-0049](../decisions/0049-december-waste-prns.md) for the additive-dimension model.
+Each balance-affecting PRN event carries a `pool` value (`'general' | 'december'`), resolved
+**once** when the PRN's first balance event is written and then copied onto every later event that
+PRN produces. It is `december` when the PRN self-declares `isDecemberWaste` **and** the
+accreditation accrues December capacity (exporter or reprocessor-input), and `general` otherwise; a
+reprocessor-output PRN always resolves to `general` whatever it self-declares, because output
+accreditations accrue no December capacity. The `pool` value is distinct from the PRN's
+`isDecemberWaste` disclosure marker and is not read from it per event — an output PRN can disclose
+`isDecemberWaste: true` yet carry `pool: general`. It is carried on the wire only when `december`;
+absent coalesces to `general`, so every general PRN's payload and every pre-feature event stay
+byte-identical. A `december` event moves `decemberAmount` / `decemberAvailableAmount` by the same
+delta it applies to the total fields above; a `general` event moves only the totals. Reversals read
+the event's own `pool`, so cancelling a December-pool PRN credits the December fields, restoring
+December capacity. `nonDecember` is never stored — it is `amount − decemberAmount` (and the
+available equivalent). See [ADR-0049](../decisions/0049-december-waste-prns.md) for the
+additive-dimension model.
 
-This table is illustrative of the balance effects, not the exhaustive PRN state machine. The authoritative transition-to-event mapping lives in the write-side decider in `epr-backend`, so it can track the PRN state machine without amending the design.
+This table is illustrative of the balance effects, not the exhaustive PRN state machine. The
+authoritative transition-to-event mapping lives in the write-side decider in `epr-backend`, so it
+can track the PRN state machine without amending the design.
 
 ### PRN
 
@@ -559,10 +610,9 @@ Creates a PRN in `draft` status
 **payload values**
 
 - tonnage, floating point number to two decimal places, required
-- isDecemberWaste, boolean, required — the statutory disclosure marker for
-  December-received waste. For exporter and reprocessor-input accreditations it
-  also routes the raise to the December pool; for reprocessor-output it is
-  disclosure-only and never selects a December balance (see
+- isDecemberWaste, boolean, required — the statutory disclosure marker for December-received waste.
+  For exporter and reprocessor-input accreditations it also routes the raise to the December pool;
+  for reprocessor-output it is disclosure-only and never selects a December balance (see
   [ADR-0049](../decisions/0049-december-waste-prns.md))
 - issuedToOrganisation, object, required
   - id: string, uuid, required
@@ -585,10 +635,10 @@ Creates a PRN in `draft` status
 }
 ```
 
-**returns**
-201 CREATED
+**returns** 201 CREATED
 
-Response body is an object that is a partial representation of the PRN, including the (object) ID of the created PRN.
+Response body is an object that is a partial representation of the PRN, including the (object) ID of
+the created PRN.
 
 ```javascript
 {
@@ -623,8 +673,7 @@ Update the status of a PRN.
 }
 ```
 
-**returns**
-204 OK
+**returns** 204 OK
 
 #### Sequence Diagram
 
@@ -690,8 +739,9 @@ TBD
 
 ### Summary Log upload & ingest
 
-> [!NOTE]
-> The frontend only needs a single page to handle the entire upload and validation flow. The page polls the backend state document and updates the UI based on the current status, without requiring redirects between different URLs.
+> [!NOTE] The frontend only needs a single page to handle the entire upload and validation flow. The
+> page polls the backend state document and updates the UI based on the current status, without
+> requiring redirects between different URLs.
 
 #### Phase 1: upload & async processes: preprocessing, file parsing & data validation
 

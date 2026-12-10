@@ -1,10 +1,14 @@
 # Summary Log Validation Failure Codes
 
-This document provides a complete reference for all validation failure codes that can appear in the `failures` array of a summary log validation response.
+This document provides a complete reference for all validation failure codes that can appear in the
+`failures` array of a summary log validation response.
 
-For the response format specification, see [ADR 20: Summary Log Validation Output Formats](../decisions/0020-summary-log-validation-output-formats.md).
+For the response format specification, see
+[ADR 20: Summary Log Validation Output Formats](../decisions/0020-summary-log-validation-output-formats.md).
 
-> **Snapshot.** This is a hand-maintained reference, last verified against the `VALIDATION_CODE` enum (`epr-backend`, `src/common/enums/validation.js`) on 2026-09-14. Re-check it against that enum when validation codes change.
+> **Snapshot.** This is a hand-maintained reference, last verified against the `VALIDATION_CODE`
+> enum (`epr-backend`, `src/common/enums/validation.js`) on 2026-09-14. Re-check it against that
+> enum when validation codes change.
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -29,12 +33,14 @@ For the response format specification, see [ADR 20: Summary Log Validation Outpu
 
 ## Overview
 
-Summary log validation uses a **short-circuit strategy**: each validation level must pass before the next runs. This means the frontend will only ever see failures from one level at a time.
+Summary log validation uses a **short-circuit strategy**: each validation level must pass before the
+next runs. This means the frontend will only ever see failures from one level at a time.
 
 There are two distinct failure groupings in the HTTP response:
 
 - **`failures`** - Fatal errors that block submission (this document)
-- **`concerns`** - Row-level issues grouped by table (see [Summary Log Row Validation Classification](./summary-log-row-validation-classification.md))
+- **`concerns`** - Row-level issues grouped by table (see
+  [Summary Log Row Validation Classification](./summary-log-row-validation-classification.md))
 
 These are mutually exclusive: if `failures` contains any items, `concerns` will be empty.
 
@@ -42,10 +48,19 @@ These are mutually exclusive: if `failures` contains any items, `concerns` will 
 
 Every issue — whether in `failures` or in `concerns` — carries two code fields:
 
-- **`code`** — the broad category listed throughout this document (for example `INVALID_TYPE`, `HEADER_REQUIRED`).
-- **`errorCode`** — the specific, copy-ready reason the frontend translates into user-facing text (for example `MUST_BE_A_NUMBER`, `MUST_BE_VALID_EWC_CODE`, `NET_WEIGHT_CALCULATION_MISMATCH`). It is always present: where an issue has no more specific reason, `errorCode` falls back to the value of `code`.
+- **`code`** — the broad category listed throughout this document (for example `INVALID_TYPE`,
+  `HEADER_REQUIRED`).
+- **`errorCode`** — the specific, copy-ready reason the frontend translates into user-facing text
+  (for example `MUST_BE_A_NUMBER`, `MUST_BE_VALID_EWC_CODE`, `NET_WEIGHT_CALCULATION_MISMATCH`). It
+  is always present: where an issue has no more specific reason, `errorCode` falls back to the value
+  of `code`.
 
-For row-level data failures the broad `code` values `INVALID_TYPE`, `VALUE_OUT_OF_RANGE`, `INVALID_FORMAT`, `INVALID_DATE` and `CALCULATED_VALUE_MISMATCH` are **deprecated**. They are retained for backward compatibility, but the specific `errorCode` is the source of truth — see the `@deprecated` markers on the `VALIDATION_CODE` enum and [ADR 20](../decisions/0020-summary-log-validation-output-formats.md). New frontend logic should branch on `errorCode`, not `code`.
+For row-level data failures the broad `code` values `INVALID_TYPE`, `VALUE_OUT_OF_RANGE`,
+`INVALID_FORMAT`, `INVALID_DATE` and `CALCULATED_VALUE_MISMATCH` are **deprecated**. They are
+retained for backward compatibility, but the specific `errorCode` is the source of truth — see the
+`@deprecated` markers on the `VALIDATION_CODE` enum and
+[ADR 20](../decisions/0020-summary-log-validation-output-formats.md). New frontend logic should
+branch on `errorCode`, not `code`.
 
 ## Validation pipeline flowchart
 
@@ -172,7 +187,8 @@ flowchart TD
 
 ## File upload failures (CDP Uploader rejection)
 
-These failures occur before validation begins, when CDP Uploader rejects the file. The summary log status becomes `rejected`.
+These failures occur before validation begins, when CDP Uploader rejects the file. The summary log
+status becomes `rejected`.
 
 | Code                   | Trigger                            |
 | ---------------------- | ---------------------------------- |
@@ -184,11 +200,15 @@ These failures occur before validation begins, when CDP Uploader rejects the fil
 | `FILE_DOWNLOAD_FAILED` | Could not download from CDP        |
 | `FILE_REJECTED`        | Fallback for unknown upload errors |
 
-These codes are mapped from the CDP Uploader's error message: `FILE_VIRUS_DETECTED`, `FILE_EMPTY` and `FILE_DOWNLOAD_FAILED` match the message exactly, while `FILE_TOO_LARGE`, `FILE_WRONG_TYPE` and `FILE_UPLOAD_FAILED` match on a message prefix. Any unrecognised message falls back to `FILE_REJECTED`.
+These codes are mapped from the CDP Uploader's error message: `FILE_VIRUS_DETECTED`, `FILE_EMPTY`
+and `FILE_DOWNLOAD_FAILED` match the message exactly, while `FILE_TOO_LARGE`, `FILE_WRONG_TYPE` and
+`FILE_UPLOAD_FAILED` match on a message prefix. Any unrecognised message falls back to
+`FILE_REJECTED`.
 
 ## Meta-level validation failures (FATAL severity)
 
-These failures occur during validation of the spreadsheet's metadata (Cover sheet). The summary log status becomes `invalid`.
+These failures occur during validation of the spreadsheet's metadata (Cover sheet). The summary log
+status becomes `invalid`.
 
 ### Meta syntax validation
 
@@ -205,7 +225,10 @@ Validates that required meta fields are present and have valid formats:
 
 ### Meta business validation
 
-Validates that meta field values match the registration data. The four meta-business checks — registration number, processing type, accreditation and material — all run and their issues are merged, so a single upload can return more than one meta-business code at once. The arrows in the flowchart show the execution order, not a short-circuit between checks.
+Validates that meta field values match the registration data. The four meta-business checks —
+registration number, processing type, accreditation and material — all run and their issues are
+merged, so a single upload can return more than one meta-business code at once. The arrows in the
+flowchart show the execution order, not a short-circuit between checks.
 
 | Code                           | Trigger                                               |
 | ------------------------------ | ----------------------------------------------------- |
@@ -222,12 +245,21 @@ Validates that meta field values match the registration data. The four meta-busi
 
 ## Data-level FATAL failures
 
-Data-level validation has structural checks, per-row validation, and a data-business check. Whether a data issue is fatal is determined by the **row outcome**, not by the code:
+Data-level validation has structural checks, per-row validation, and a data-business check. Whether
+a data issue is fatal is determined by the **row outcome**, not by the code:
 
-- A row is **REJECTED** when any filled value fails the row schema (VAL010). Every issue on a rejected row is fatal and goes to `failures`; a single rejected row makes the whole summary log `invalid`.
-- A row is **EXCLUDED** when its filled values are valid but a field required for the Waste Balance is missing (VAL011). These issues are non-fatal and go to `concerns` — see [Summary Log Row Validation Classification](./summary-log-row-validation-classification.md).
+- A row is **REJECTED** when any filled value fails the row schema (VAL010). Every issue on a
+  rejected row is fatal and goes to `failures`; a single rejected row makes the whole summary log
+  `invalid`.
+- A row is **EXCLUDED** when its filled values are valid but a field required for the Waste Balance
+  is missing (VAL011). These issues are non-fatal and go to `concerns` — see
+  [Summary Log Row Validation Classification](./summary-log-row-validation-classification.md).
 
-`FIELD_REQUIRED` is therefore the one code that can appear in either grouping: fatal when a `.required()` schema field is absent from a rejected row, non-fatal when a Waste Balance field is missing from an excluded row. The remaining row codes below only ever appear as fatal failures, because any failed value forces the row to be rejected. ROW_ID has no dedicated fatal check — it is validated through the row schema like any other field.
+`FIELD_REQUIRED` is therefore the one code that can appear in either grouping: fatal when a
+`.required()` schema field is absent from a rejected row, non-fatal when a Waste Balance field is
+missing from an excluded row. The remaining row codes below only ever appear as fatal failures,
+because any failed value forces the row to be rejected. ROW_ID has no dedicated fatal check — it is
+validated through the row schema like any other field.
 
 ### Structural failures (before row validation)
 
@@ -238,7 +270,8 @@ Data-level validation has structural checks, per-row validation, and a data-busi
 
 ### Rejected-row failures (VAL010)
 
-Each fatal row failure carries a specific `errorCode` identifying the exact rule that failed; the broad `code` is one of the deprecated values described above.
+Each fatal row failure carries a specific `errorCode` identifying the exact rule that failed; the
+broad `code` is one of the deprecated values described above.
 
 | Code                        | Trigger                                                   | Example `errorCode`                                                                                               |
 | --------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -251,7 +284,9 @@ Each fatal row failure carries a specific `errorCode` identifying the exact rule
 
 ### Specific field error codes (`errorCode`)
 
-The complete set of specific `errorCode` values carried on a rejected-row failure. Each is the copy-ready reason the frontend translates into user-facing text; it pairs with one of the deprecated broad `code` values above.
+The complete set of specific `errorCode` values carried on a rejected-row failure. Each is the
+copy-ready reason the frontend translates into user-facing text; it pairs with one of the deprecated
+broad `code` values above.
 
 | `errorCode`                                    | Meaning                                                      |
 | ---------------------------------------------- | ------------------------------------------------------------ |
@@ -294,7 +329,8 @@ These occur when something goes wrong during validation processing:
 
 ## Key behaviours
 
-1. **Short-circuit validation** - Each level must pass before the next runs. If meta syntax fails, you will not see meta business errors until those are fixed.
+1. **Short-circuit validation** - Each level must pass before the next runs. If meta syntax fails,
+   you will not see meta business errors until those are fixed.
 
 2. **Two terminal states**:
    - `rejected` - File upload failed (before validation starts)
@@ -304,4 +340,5 @@ These occur when something goes wrong during validation processing:
    - `failures` array contains fatal errors that block submission
    - `concerns` object contains row-level issues (grouped by table) that do not block submission
 
-4. **Single level of failures** - The frontend will only ever see failures from one validation level at a time due to short-circuiting.
+4. **Single level of failures** - The frontend will only ever see failures from one validation level
+   at a time due to short-circuiting.

@@ -8,8 +8,11 @@ Accepted
 
 ## Context
 
-We needed to add bilingual support (English and Welsh) to `epr-frontend`, following GOV.UK accessibility and localisation guidance.  
-Initially, GOV.UK services were reviewed, most of which use static JSON/YAML locale files managed in-repo and injected into templates. However, to meet requirements like pluralisation, variable interpolation, and inline markup, we required a slightly more capable setup.
+We needed to add bilingual support (English and Welsh) to `epr-frontend`, following GOV.UK
+accessibility and localisation guidance.  
+Initially, GOV.UK services were reviewed, most of which use static JSON/YAML locale files managed
+in-repo and injected into templates. However, to meet requirements like pluralisation, variable
+interpolation, and inline markup, we required a slightly more capable setup.
 
 ## Options considered
 
@@ -33,7 +36,8 @@ Initially, GOV.UK services were reviewed, most of which use static JSON/YAML loc
 - Slightly more setup and dependency overhead
 
 **Decision:** Use **i18next** with JSON locale files.  
-This gives us GOV.UK-style maintainability (flat JSON files in `locales/`) with the power to handle pluralisation, variables, and HTML markup consistently.
+This gives us GOV.UK-style maintainability (flat JSON files in `locales/`) with the power to handle
+pluralisation, variables, and HTML markup consistently.
 
 ## Implementation
 
@@ -86,7 +90,8 @@ There are two main approaches to handling language state used in GOV.UK URLs:
    - Requires a mapping layer between pages in different languages
    - Higher maintenance overhead
 
-2. **Language prefixing** (e.g. `/en/summary-log` or .`/summary-log` for default english and `/cy/summary-log` for welsh)
+2. **Language prefixing** (e.g. `/en/summary-log` or .`/summary-log` for default english and
+   `/cy/summary-log` for welsh)
    - Simple and clear implementation
    - Consistent structure for all pages
    - Easier to manage fallbacks if a translation is missing
@@ -133,8 +138,11 @@ The alternate link is generated dynamically based on the active language and cur
 
 ## References
 
-- GOV.UK manual: [Add support for a new language](https://docs.publishing.service.gov.uk/manual/add-support-new-language.html)
-- GOV.UK bilingual pages: [Driving licence renewal (EN)](https://www.gov.uk/renew-driving-licence) / [Driving licence renewal (CY)](https://www.gov.uk/adnewyddu-trwydded-yrru)
+- GOV.UK manual:
+  [Add support for a new language](https://docs.publishing.service.gov.uk/manual/add-support-new-language.html)
+- GOV.UK bilingual pages: [Driving licence renewal (EN)](https://www.gov.uk/renew-driving-licence) /
+  [Driving licence renewal (CY)](https://www.gov.uk/adnewyddu-trwydded-yrru)
 - GOV.UK bilingual notice example: [Register to vote](https://www.gov.uk/register-to-vote)
 - i18next Documentation: [https://www.i18next.com/](https://www.i18next.com/)
-- MDN Intl API: [https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl)
+- MDN Intl API:
+  [https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl)

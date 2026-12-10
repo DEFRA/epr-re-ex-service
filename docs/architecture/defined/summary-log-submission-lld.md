@@ -1,11 +1,13 @@
 # Summary Log Submission: Low Level Design
 
-This document describes the implementation approach for submitting summary logs with idempotent operations and retry mechanisms.
+This document describes the implementation approach for submitting summary logs with idempotent
+operations and retry mechanisms.
 
 For related context, see:
 
 - [ADR 21: Idempotent Operations and Retry Mechanisms for Resilient Data Processing](../decisions/0021-idempotent-operations-and-retry-mechanisms.md)
-- [Summary Log Processing Failure Handling LLD](./summary-log-processing-failure-handling.md) - handling failures during upload/validation phase
+- [Summary Log Processing Failure Handling LLD](./summary-log-processing-failure-handling.md) -
+  handling failures during upload/validation phase
 
 <!-- prettier-ignore-start -->
 <!-- TOC -->
@@ -37,7 +39,8 @@ For related context, see:
 ### Functional requirements
 
 1. Accept summary log uploads containing up to 15,000 waste records
-2. Validate uploaded data and calculate preview statistics (created/updated/unchanged records) and summary
+2. Validate uploaded data and calculate preview statistics (created/updated/unchanged records) and
+   summary
 3. Allow users to review preview before confirming submission
 4. Submit validated data by recording the submitted state of every row
 5. Prevent concurrent submissions for the same organisation/registration pair
@@ -47,10 +50,12 @@ For related context, see:
 
 1. **Scale**: Process up to 15,000 waste records per summary log
 2. **Performance**: Complete submission within reasonable time
-3. **Consistency**: Avoid ambiguous state in production to reduce need for accessing sensitive data during investigation
+3. **Consistency**: Avoid ambiguous state in production to reduce need for accessing sensitive data
+   during investigation
 4. **Resilience**: Recover from partial failures through idempotent retry mechanisms
 5. **Operational clarity**: Clear status transitions and error states for support investigation
-6. **MongoDB constraints**: Work within 16MB transaction size limit and 60 second transaction time limit
+6. **MongoDB constraints**: Work within 16MB transaction size limit and 60 second transaction time
+   limit
 
 ## Technical approach
 
@@ -156,7 +161,9 @@ stateDiagram-v2
 
 ### Deferred staleness detection
 
-Multiple validated summary logs can coexist for the same organisation/registration pair. Staleness is detected at submission time by comparing the baseline (recorded when the summary log was created) to the current latest submitted log.
+Multiple validated summary logs can coexist for the same organisation/registration pair. Staleness
+is detected at submission time by comparing the baseline (recorded when the summary log was created)
+to the current latest submitted log.
 
 ```mermaid
 sequenceDiagram
@@ -197,10 +204,7 @@ On upload, record the baseline (latest submitted log at upload time):
 
 ```javascript
 // Find the latest submitted summary log for this org/reg
-const latestSubmitted = await findLatestSubmittedForOrgReg(
-  organisationId,
-  registrationId
-)
+const latestSubmitted = await findLatestSubmittedForOrgReg(organisationId, registrationId)
 
 // Record the baseline when creating the summary log
 const summaryLog = {
@@ -219,19 +223,14 @@ if (!result.success) {
 }
 
 // 2. Check staleness
-const currentLatest = await findLatestSubmittedForOrgReg(
-  organisationId,
-  registrationId
-)
+const currentLatest = await findLatestSubmittedForOrgReg(organisationId, registrationId)
 const baseline = summaryLog.validatedAgainstSummaryLogId
 const current = currentLatest?.id ?? NO_PRIOR_SUBMISSION
 
 if (baseline !== current) {
   // Mark as superseded - stale preview cannot be resubmitted
   await update(summaryLogId, { status: 'superseded' })
-  throw Boom.conflict(
-    'Waste records have changed since preview was generated. Please re-upload.'
-  )
+  throw Boom.conflict('Waste records have changed since preview was generated. Please re-upload.')
 }
 
 // 3. Proceed with submission
@@ -248,7 +247,9 @@ if (baseline !== current) {
 
 ### Repository port design
 
-The operations the submission path uses from the row states repository, plus the row history read the same documents serve (the port also carries a read the CSV export uses to compose its dynamic header):
+The operations the submission path uses from the row states repository, plus the row history read
+the same documents serve (the port also carries a read the CSV export uses to compose its dynamic
+header):
 
 ```javascript
 interface SummaryLogRowStatesRepository {
@@ -268,9 +269,12 @@ interface SummaryLogRowStatesRepository {
 
 - Application layer: business logic (classification, change detection)
 - Repository layer: persistence (deduplication against existing states, bulk operations)
-- `ledgerId` is `(organisationId, registrationId, accreditationId)` — the same identity the waste balance ledger uses, so a row state cannot drift from the balance it contributed to
-- The whole submission goes in one call, so it costs one `bulkWrite` and one read-back rather than a round trip per row
-- Reads are keyed either by submission (what this log reported) or by row identity (how one row has changed over time)
+- `ledgerId` is `(organisationId, registrationId, accreditationId)` — the same identity the waste
+  balance ledger uses, so a row state cannot drift from the balance it contributed to
+- The whole submission goes in one call, so it costs one `bulkWrite` and one read-back rather than a
+  round trip per row
+- Reads are keyed either by submission (what this log reported) or by row identity (how one row has
+  changed over time)
 
 ### Shared transformation logic
 
@@ -323,14 +327,19 @@ loads: {
 
 - Single source of truth for transformation logic
 - Both phases use identical code path - no divergence possible
-- The comparison uses the same projection the write deduplicates on, so a row the preview calls unchanged is one the write folds onto its existing state — with one gap: the write's identity also covers the template the row reported under, so a registration that switches template between logs writes a new state for a row the preview called unchanged
-- Anchoring to the latest submitted log, rather than to whatever was written last, keeps a failed or raced earlier write from showing up as a phantom adjustment
+- The comparison uses the same projection the write deduplicates on, so a row the preview calls
+  unchanged is one the write folds onto its existing state — with one gap: the write's identity also
+  covers the template the row reported under, so a registration that switches template between logs
+  writes a new state for a row the preview called unchanged
+- Anchoring to the latest submitted log, rather than to whatever was written last, keeps a failed or
+  raced earlier write from showing up as a phantom adjustment
 - Returns both waste records (for submission) and loads (for preview)
 - Recalculation prevents possiblity of partially-stored preview data
 
 ### Row transformation detail
 
-The following diagram shows the journey a single row takes from the spreadsheet through validation and transformation to become a persisted row state:
+The following diagram shows the journey a single row takes from the spreadsheet through validation
+and transformation to become a persisted row state:
 
 ```mermaid
 flowchart TD
@@ -426,8 +435,10 @@ flowchart LR
 
 **Key points:**
 
-- Loads stored in summary log: `{ loads: { added: {valid: {count, rowIds}, invalid: {count, rowIds}}, unchanged: {...}, adjusted: {...} } }`
-- Full waste records NOT stored (would exceed 16MB for 15k records, or could be partially stored if split up)
+- Loads stored in summary log:
+  `{ loads: { added: {valid: {count, rowIds}, invalid: {count, rowIds}}, unchanged: {...}, adjusted: {...} } }`
+- Full waste records NOT stored (would exceed 16MB for 15k records, or could be partially stored if
+  split up)
 - User views preview page showing the stored `loads`
 
 ### Submission phase
@@ -461,7 +472,10 @@ flowchart TD
 
 **Idempotency implementation:**
 
-There is no idempotency check to run. A row state's identity is its ledger identity plus its row identity plus a hash of its content, so re-running a submission upserts onto the documents it wrote the first time and re-adds a summary log id already in the set. The write is idempotent by construction rather than by inspection.
+There is no idempotency check to run. A row state's identity is its ledger identity plus its row
+identity plus a hash of its content, so re-running a submission upserts onto the documents it wrote
+the first time and re-adds a summary log id already in the set. The write is idempotent by
+construction rather than by inspection.
 
 ```javascript
 // Identity of a row state — also the unique index the upsert filters on
@@ -503,18 +517,26 @@ The adapter writes the whole submission as one `bulkWrite` of content-addressed 
 - `$addToSet`: Record this submission in the state's membership without duplicating it
 - `upsert: true`: Create the state document if this content has not been reported before
 - `ordered: false`: Continue processing if one operation fails
-- Unique index on the identity fields: concurrent writers converge on one document, because MongoDB retries the upsert against the winning insert rather than surfacing a duplicate key error
+- Unique index on the identity fields: concurrent writers converge on one document, because MongoDB
+  retries the upsert against the winning insert rather than surfacing a duplicate key error
 
 **Implementation notes:**
 
-1. `data` and `classification` are never rewritten once stored, and `summaryLogIds` only grows — a stored state is what was submitted, and stays that way
-2. A row's history is every state document carrying its `(organisationId, registrationId, rowId, wasteRecordType)`, served by the `row_history` index
-3. Loads stored in summary log: `{ loads: { added: {valid: {count, rowIds}, invalid: {count, rowIds}}, unchanged: {...}, adjusted: {...} } }`
-4. The write is one `bulkWrite` plus one read-back however many rows a submission carries, rather than a round trip per row. The operation list and the read-back still grow with the rows, so memory above 15k rows is worth watching
+1. `data` and `classification` are never rewritten once stored, and `summaryLogIds` only grows — a
+   stored state is what was submitted, and stays that way
+2. A row's history is every state document carrying its
+   `(organisationId, registrationId, rowId, wasteRecordType)`, served by the `row_history` index
+3. Loads stored in summary log:
+   `{ loads: { added: {valid: {count, rowIds}, invalid: {count, rowIds}}, unchanged: {...}, adjusted: {...} } }`
+4. The write is one `bulkWrite` plus one read-back however many rows a submission carries, rather
+   than a round trip per row. The operation list and the read-back still grow with the rows, so
+   memory above 15k rows is worth watching
 5. Multiple validated logs can coexist - staleness checked at submission time
-6. Baseline (`validatedAgainstSummaryLogId`) recorded at upload time, compared to current at submission
+6. Baseline (`validatedAgainstSummaryLogId`) recorded at upload time, compared to current at
+   submission
 7. The `superseded` status is a terminal state for stale previews (no further transitions allowed)
-8. Atomic `transitionToSubmittingExclusive` prevents concurrent submissions via MongoDB unique partial index
+8. Atomic `transitionToSubmittingExclusive` prevents concurrent submissions via MongoDB unique
+   partial index
 
 ## Incremental delivery
 
@@ -528,7 +550,8 @@ The adapter writes the whole submission as one `bulkWrite` of content-addressed 
 - Atomic transition to `submitting` prevents concurrent submissions
 - Two-phase workflow (validate/preview + submit)
 - Idempotent row state writes
-- Summary log status transitions: `preprocessing` → `validating` → `validated` → `submitting` → `submitted`
+- Summary log status transitions: `preprocessing` → `validating` → `validated` → `submitting` →
+  `submitted`
 - `superseded` state for stale previews detected at submission
 - Manual recovery for stuck submissions (left in `submitting` state)
 
@@ -585,14 +608,17 @@ The adapter writes the whole submission as one `bulkWrite` of content-addressed 
 **Scope**:
 
 - Add `submission_failed` terminal state
-- Transition to `submission_failed` for detectable failures where we can update the summary log state
-- Distinct from infrastructure failures (e.g. MongoDB connectivity issues) that leave the log stuck in `submitting`
+- Transition to `submission_failed` for detectable failures where we can update the summary log
+  state
+- Distinct from infrastructure failures (e.g. MongoDB connectivity issues) that leave the log stuck
+  in `submitting`
 - Clear error messages to guide user to re-upload/re-submit
 - Update downstream operations to check for `submission_failed` state
 
 **Benefits**:
 
-- Minimal - persistent failures are unlikely to be fixable by users, and transient failures are handled in Phase 2
+- Minimal - persistent failures are unlikely to be fixable by users, and transient failures are
+  handled in Phase 2
 - Improved UX - users can fix and retry themselves
 - Reduced support burden for detectable failure scenarios
 - Better operational clarity (stuck in `submitting` vs marked as `submission_failed`)
@@ -609,11 +635,15 @@ The adapter writes the whole submission as one `bulkWrite` of content-addressed 
 ### Recommended approach
 
 1. **Start with Phase 1** - delivers core value, low risk
-2. **Implement Phase 2 (Queue)** - purely infrastructure, no domain changes, handles transient failures and automatic retries
+2. **Implement Phase 2 (Queue)** - purely infrastructure, no domain changes, handles transient
+   failures and automatic retries
 3. **Evaluate Phase 3 based on data**:
-   - If unfixable, detectable failures are common and causing support burden → implement `submission_failed` state
+   - If unfixable, detectable failures are common and causing support burden → implement
+     `submission_failed` state
    - Phase 3 can be skipped if most failures are transient (handled by Phase 2)
 
-**Note**: Phase 2 and Phase 3 are independent and could be delivered in parallel if desired. Phase 2 is simpler (infrastructure only) whilst Phase 3 requires coordination with downstream operations.
+**Note**: Phase 2 and Phase 3 are independent and could be delivered in parallel if desired. Phase 2
+is simpler (infrastructure only) whilst Phase 3 requires coordination with downstream operations.
 
-This approach balances delivering value early whilst learning from production behaviour before committing to complex recovery mechanisms.
+This approach balances delivering value early whilst learning from production behaviour before
+committing to complex recovery mechanisms.

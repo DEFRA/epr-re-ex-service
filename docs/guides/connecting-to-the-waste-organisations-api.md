@@ -1,6 +1,9 @@
 # Connecting to the Waste Organisations API
 
-The [Waste Organisations API is hosted on CDP](https://portal.cdp-int.defra.cloud/services/waste-organisations) and has [supporting Redoc documentation](https://waste-organisations.api.dev.cdp-int.defra.cloud/redoc/index.html).
+The
+[Waste Organisations API is hosted on CDP](https://portal.cdp-int.defra.cloud/services/waste-organisations)
+and has
+[supporting Redoc documentation](https://waste-organisations.api.dev.cdp-int.defra.cloud/redoc/index.html).
 
 The [source code is available on Github](https://github.com/DEFRA/waste-organisations).
 
@@ -8,7 +11,8 @@ The [source code is available on Github](https://github.com/DEFRA/waste-organisa
 
 ### Authorisation Header
 
-The API uses basic auth so you will need a `username` and `password` issued from [one of the maintainers](https://github.com/DEFRA/waste-organisations/graphs/contributors).
+The API uses basic auth so you will need a `username` and `password` issued from
+[one of the maintainers](https://github.com/DEFRA/waste-organisations/graphs/contributors).
 
 Given a username of `me` and a password of `password123`
 
@@ -24,7 +28,9 @@ Buffer.from('me:password123').toString('base64')
 
 ### CDP API key
 
-It's not possible to call the API directly from outside of CDP, so you will need to generate a CDP [Developer API Key](https://portal.cdp-int.defra.cloud/documentation/how-to/developer-api-key.md) which can be generated within [your profile](https://portal.cdp-int.defra.cloud/user-profile)
+It's not possible to call the API directly from outside of CDP, so you will need to generate a CDP
+[Developer API Key](https://portal.cdp-int.defra.cloud/documentation/how-to/developer-api-key.md)
+which can be generated within [your profile](https://portal.cdp-int.defra.cloud/user-profile)
 
 **n.b**
 
@@ -33,7 +39,8 @@ It's not possible to call the API directly from outside of CDP, so you will need
 
 ### Example curl
 
-Given a CDP Developer API key of 'let-me-in-123', and the details from above, an example curl could look like:
+Given a CDP Developer API key of 'let-me-in-123', and the details from above, an example curl could
+look like:
 
 ```
 curl -v https://ephemeral.cdp.api/waste-organisations/organisations \

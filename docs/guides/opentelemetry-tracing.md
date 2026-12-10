@@ -1,6 +1,7 @@
 # OpenTelemetry Tracing for Local Development
 
-This guide explains how to enable distributed tracing for local development using OpenTelemetry and Jaeger.
+This guide explains how to enable distributed tracing for local development using OpenTelemetry and
+Jaeger.
 
 ## Overview
 
@@ -59,7 +60,8 @@ docker compose --profile epr-backend --profile epr-frontend up -d
 ### No traces appearing in Jaeger
 
 1. Check OTel dependencies are installed: `ls otel/node_modules`
-2. Verify containers have OTel env vars: `docker inspect <container> --format='{{range .Config.Env}}{{println .}}{{end}}' | grep OTEL`
+2. Verify containers have OTel env vars:
+   `docker inspect <container> --format='{{range .Config.Env}}{{println .}}{{end}}' | grep OTEL`
 3. Check container logs for OTel errors: `docker compose logs epr-backend`
 
 ### Container fails to start
