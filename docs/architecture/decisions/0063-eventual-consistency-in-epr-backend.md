@@ -49,7 +49,7 @@ What depends on a read decides which pattern it follows:
 
 ### Do not read back what you have just written
 
-A write to a single versioned document returns its new version, always, and a caller that needs the document reads it at that version. It does not return the document as written, so that every repository has one pattern for versioned writes. A write that changes many documents, such as flagging reports stale, returns what its caller needs without reading it back. The one exception is a write that is itself a guard, whose answer is whether its condition held: it returns the document as it stood before, which `findOneAndUpdate` gives in the same round trip. That is not a second pattern for versioned writes. The summary logs repository's move to `SUBMITTING` works this way: one conditional write says whether the log existed and whether it was validated, and no read follows that could lag behind it.
+A write to a single versioned document always returns its new version. Where its caller needs the document, the write also returns the document as written, from the same call, as `findOneAndUpdate` does when it returns the document after the update. A caller never reads back what it wrote. So every versioned write has one pattern: the version always comes back, and the document comes back with it where the caller uses it. A conditional write gives its answer from the same call too. The summary logs repository's move to `SUBMITTING` works this way: one conditional write says whether the log existed and whether it was validated, and no read follows that could lag behind it. A write that changes many documents, such as flagging reports stale, returns what its caller needs without reading it back.
 
 ### A read that must see an earlier write waits for its version
 
@@ -75,7 +75,7 @@ The waste balance ledger works this way today. Its fold reads from a secondary, 
 
 ### Reads that no write depends on accept bounded staleness
 
-A read that no write depends on waits for no version, so it is as old as the secondary it reads. Examples are an admin list and a CSV export. A fetch by key can be one too: straight after a create, it can answer "not found" for a few seconds, but the create already returned the new document's version, and a caller that needs the document reads it at that version. Replication lag bounds its staleness, and nothing enforces a limit on that lag. It was 3 to 4 seconds at worst in the readings above, so a user who has just made a change may not see it in a list for a few seconds.
+A read that no write depends on waits for no version, so it is as old as the secondary it reads. Examples are an admin list and a CSV export. A fetch by key can be one too: straight after a create, it can answer "not found" for a few seconds, but the create already returned the new document's version, and the document as written where its caller needs it. Replication lag bounds its staleness, and nothing enforces a limit on that lag. It was 3 to 4 seconds at worst in the readings above, so a user who has just made a change may not see it in a list for a few seconds.
 
 ### In-memory adapters lag every write
 
