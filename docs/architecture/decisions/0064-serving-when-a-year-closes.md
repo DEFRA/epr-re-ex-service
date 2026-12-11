@@ -10,12 +10,14 @@ Proposed
 
 From 2027, an operator's year closes at different times for different activities:
 
-| Activity                 | Last day for a year                                                   | Owned by      |
-| ------------------------ | --------------------------------------------------------------------- | ------------- |
-| Issuing PRNs and PERNs   | 31 January after the year                                             | Accreditation |
-| Declaring December waste | 1 December to 31 January after the year                               | Accreditation |
-| Uploading summary logs   | 27 February (accredited) or 20 March (registered-only) after the year | Registration  |
-| Submitting reports       | Same as summary logs                                                  | Registration  |
+| Activity                 | Open for 2026                                                          | Owned by      |
+| ------------------------ | ---------------------------------------------------------------------- | ------------- |
+| Issuing PRNs and PERNs   | Until 31 January 2027                                                  | Accreditation |
+| Declaring December waste | 1 December 2026 to 31 January 2027                                     | Accreditation |
+| Uploading summary logs   | Until 27 February 2027 (accredited) or 20 March 2027 (registered-only) | Registration  |
+| Submitting reports       | Same as summary logs                                                   | Registration  |
+
+Each later year follows the same pattern, a year on.
 
 When a year closes for an activity:
 
@@ -47,7 +49,8 @@ All endpoints are JSON:API. `B` stands for `/organisations/{organisationNumber}/
 | Accredited summary log uploads      | `GET B/accreditations/{year}/summary-log-upload-window` | `accreditedSummaryLogUploadWindows`     | `B/accreditations/{year}/summary-log` |
 | Registered-only report submissions  | `GET B/report-submission-windows/{year}`                | `registeredOnlyReportSubmissionWindows` | `B/reports/{year}/…`                  |
 | Accredited report submissions       | `GET B/accreditations/{year}/report-submission-window`  | `accreditedReportSubmissionWindows`     | `B/accreditations/{year}/reports/…`   |
-| PRN issuing and December waste      | `GET B/accreditations/{year}/prn-windows`               | `prnWindows`                            | The accreditation's PRNs              |
+| PRN issuing                         | `GET B/accreditations/{year}/prn-issuing-window`        | `prnIssuingWindows`                     | The accreditation's PRNs              |
+| December waste declarations         | `GET B/accreditations/{year}/december-waste-window`     | `decemberWasteWindows`                  | The accreditation's PRNs              |
 
 A year after the latest open year returns `404`.
 
@@ -63,7 +66,9 @@ A window is either open or closed. A closed window says why.
 
 - `status` and `reason` are open enumerations, so new values can be added later.
 - A client treats any status other than `open` as closed.
-- Dates are inclusive, in UK time.
+- Dates are calendar days, inclusive, in UK time. Every last day falls in GMT, so a check in UTC gives the same answer.
+- `status` is worked out from the server clock when the window is requested. Window responses send `Cache-Control: no-store`, so no cached `status` outlives a deadline.
+- A page shown just before a deadline can still get a refusal on submit. The frontend shows the refusal's message.
 
 ### Examples
 
@@ -117,21 +122,18 @@ Registered-only report submissions, on 1 March 2027:
 }
 ```
 
-PRN windows, on 20 November 2026:
+December waste declarations, on 20 November 2026:
 
 ```jsonc
-// GET /organisations/500001/registrations/R26ENG0001/accreditations/2026/prn-windows
+// GET /organisations/500001/registrations/R26ENG0001/accreditations/2026/december-waste-window
 {
   "data": {
-    "type": "prnWindows",
+    "type": "decemberWasteWindows",
     "id": "500001/R26ENG0001/2026",
     "attributes": {
-      "issuing": { "status": "open", "lastDay": "2027-01-31" },
-      "decemberWaste": {
-        "status": "closed",
-        "reason": "notStarted",
-        "firstDay": "2026-12-01"
-      }
+      "status": "closed",
+      "reason": "notStarted",
+      "firstDay": "2026-12-01"
     },
     "relationships": {
       "accreditation": {
@@ -142,9 +144,26 @@ PRN windows, on 20 November 2026:
       }
     },
     "links": {
-      "self": "/organisations/500001/registrations/R26ENG0001/accreditations/2026/prn-windows"
+      "self": "/organisations/500001/registrations/R26ENG0001/accreditations/2026/december-waste-window"
     }
   }
+}
+```
+
+A refused accredited summary log upload, on 1 March 2027:
+
+```jsonc
+// POST /organisations/500001/registrations/R26ENG0001/accreditations/2026/summary-log
+// 409 Conflict
+{
+  "errors": [
+    {
+      "status": "409",
+      "code": "summary-log-uploads-closed",
+      "title": "Summary log uploads for this year have closed",
+      "meta": { "reason": "deadlinePassed", "lastDay": "2027-02-27" }
+    }
+  ]
 }
 ```
 
@@ -152,17 +171,29 @@ PRN windows, on 20 November 2026:
 
 - **One rule per window.** A single domain function, in the module that owns the rule, decides the window's state. The window and the write refusal both call it.
 - **No lookup in the frontend.** The frontend already links to either the registered-only or the accredited address. It reads the window beside that address.
-- **Refusals.** A refused write returns `409` with a fixed `code` per activity: `SUMMARY_LOG_UPLOADS_CLOSED`, `REPORT_SUBMISSIONS_CLOSED` or `RELEVANT_YEAR_CLOSED`. Its `meta` holds the `reason` and the date.
-- **Retiring old fields.** `prns.open` and `december-prn-eligibility` are removed by expand and contract, once the frontend reads `prn-windows`.
+- **Refusals.** A refused write returns `409` with a JSON:API `errors` document. Each window has one kebab-case `code`, and `meta` holds the `reason` and the date.
+
+  | Window                      | `code`                               | Today                                      |
+  | --------------------------- | ------------------------------------ | ------------------------------------------ |
+  | Summary log uploads         | `summary-log-uploads-closed`         | Not refused                                |
+  | Report submissions          | `report-submissions-closed`          | Not refused                                |
+  | PRN issuing                 | `prn-issuing-closed`                 | `RELEVANT_YEAR_CLOSED`, Boom body          |
+  | December waste declarations | `december-waste-declarations-closed` | `DECEMBER_WASTE_NOT_DECLARABLE`, Boom body |
+
+- **Retiring old fields.** By expand and contract, once the frontend reads the PRN windows and their refusals:
+  - `prns.open` on the organisation view is removed
+  - `windowOpen` on `december-prn-eligibility` is removed. `mode` stays: it depends on the accreditation type, not on a window
+  - the PRN refusals move from their Boom bodies and capitalised codes to the shape above
 - **Journey tests.** If a closed state needs a journey test before the real deadline passes, it gets a date override in lower environments and its own matrix leg. Both are removed once the deadline passes.
 
 ### Who builds what
 
-| Windows                        | Story                     |
-| ------------------------------ | ------------------------- |
-| Summary log uploads            | PAE-2106                  |
-| Report submissions             | PAE-2353                  |
-| PRN issuing and December waste | PAE-2018 or a later story |
+| Windows                     | Story         |
+| --------------------------- | ------------- |
+| Summary log uploads         | PAE-2106      |
+| Report submissions          | PAE-2353      |
+| PRN issuing                 | PAE-2018      |
+| December waste declarations | A later story |
 
 ## Alternatives considered
 
@@ -206,4 +237,5 @@ Rejected because the frontend would have to pick the right member. It already ch
 
 - The registration page in the frontend makes up to three calls instead of one.
 - Summary logs and reports each have two window types, one for registered-only and one for accredited.
-- `prns.open` and `december-prn-eligibility` stay until the frontend moves over.
+- `prns.open`, `windowOpen` and the PRN refusals' Boom bodies stay until the frontend moves over.
+- Refusal codes stay mixed across the API until the older ones are moved.
