@@ -10,14 +10,20 @@ Proposed
 
 From 2027, an operator's year closes at different times for different activities:
 
-| Activity                 | Open for 2026                                                          | Owned by      |
-| ------------------------ | ---------------------------------------------------------------------- | ------------- |
-| Issuing PRNs and PERNs   | Until 31 January 2027                                                  | Accreditation |
-| Declaring December waste | 1 December 2026 to 31 January 2027                                     | Accreditation |
-| Uploading summary logs   | Until 27 February 2027 (accredited) or 20 March 2027 (registered-only) | Registration  |
-| Submitting reports       | Same as summary logs                                                   | Registration  |
+| Activity                 | Open for 2026                                                              | Owned by      |
+| ------------------------ | -------------------------------------------------------------------------- | ------------- |
+| Issuing PRNs and PERNs   | Until 31 January 2027                                                      | Accreditation |
+| Declaring December waste | 1 December 2026 to 31 January 2027                                         | Accreditation |
+| Uploading summary logs   | Until 27 February 2027\* (accredited) or 20 March 2027 (registered-only)   | Registration  |
+| Submitting reports       | Same as summary logs                                                       | Registration  |
 
 Each later year follows the same pattern, a year on.
+
+### To be confirmed
+
+| Question                                                                                                                                                              | Affects                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| \*Is the accredited last day always 27 February, or the end of February ([ADR 0060](0060-cross-year-linked-summary-log-rows.md): 28 February 2027, 29 February 2028)? | The date one domain function returns; not this decision |
 
 When a year closes for an activity:
 
@@ -43,14 +49,14 @@ Each module serves a read-only **window** resource for each activity it owns. Th
 
 All endpoints are JSON:API. `B` stands for `/organisations/{organisationNumber}/registrations/{registrationNumber}`.
 
-| Window                              | Endpoint                                                | `type`                                  | Sits beside                           |
-| ----------------------------------- | ------------------------------------------------------- | --------------------------------------- | ------------------------------------- |
-| Registered-only summary log uploads | `GET B/summary-log-upload-windows/{year}`               | `registeredOnlySummaryLogUploadWindows` | `B/summary-logs/{year}`               |
-| Accredited summary log uploads      | `GET B/accreditations/{year}/summary-log-upload-window` | `accreditedSummaryLogUploadWindows`     | `B/accreditations/{year}/summary-log` |
-| Registered-only report submissions  | `GET B/report-submission-windows/{year}`                | `registeredOnlyReportSubmissionWindows` | `B/reports/{year}/…`                  |
-| Accredited report submissions       | `GET B/accreditations/{year}/report-submission-window`  | `accreditedReportSubmissionWindows`     | `B/accreditations/{year}/reports/…`   |
-| PRN issuing                         | `GET B/accreditations/{year}/prn-issuing-window`        | `prnIssuingWindows`                     | The accreditation's PRNs              |
-| December waste declarations         | `GET B/accreditations/{year}/december-waste-window`     | `decemberWasteWindows`                  | The accreditation's PRNs              |
+| Window                              | Endpoint                                                                                  | `type`                                  | Sits beside                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------- |
+| Registered-only summary log uploads | `GET B/summary-log-upload-windows/{year}`                                                 | `registeredOnlySummaryLogUploadWindows` | `B/summary-logs/{year}`                             |
+| Accredited summary log uploads      | `GET B/accreditations/{year}/summary-log-upload-window`                                   | `accreditedSummaryLogUploadWindows`     | `B/accreditations/{year}/summary-log`               |
+| Registered-only report submissions  | `GET B/report-submission-windows/{year}`                                                  | `registeredOnlyReportSubmissionWindows` | `B/reports/{year}/…`                                |
+| Accredited report submissions       | `GET B/accreditations/{year}/report-submission-window`                                    | `accreditedReportSubmissionWindows`     | `B/accreditations/{year}/reports/…`                 |
+| PRN issuing                         | `GET B/accreditations/{year}/packaging-recycling-notes/issuing-window`                    | `prnIssuingWindows`                     | `B/accreditations/{year}/packaging-recycling-notes` |
+| December waste declarations         | `GET B/accreditations/{year}/packaging-recycling-notes/december-waste-declaration-window` | `decemberWasteDeclarationWindows`       | `B/accreditations/{year}/packaging-recycling-notes` |
 
 A year after the latest open year returns `404`.
 
@@ -122,13 +128,41 @@ Registered-only report submissions, on 1 March 2027:
 }
 ```
 
+PRN issuing, on 1 February 2027:
+
+```jsonc
+// GET /organisations/500001/registrations/R26ENG0001/accreditations/2026/packaging-recycling-notes/issuing-window
+{
+  "data": {
+    "type": "prnIssuingWindows",
+    "id": "500001/R26ENG0001/2026",
+    "attributes": {
+      "status": "closed",
+      "reason": "deadlinePassed",
+      "lastDay": "2027-01-31"
+    },
+    "relationships": {
+      "accreditation": {
+        "data": { "type": "accreditations", "id": "500001/R26ENG0001/2026" },
+        "links": {
+          "related": "/organisations/500001/registrations/R26ENG0001/accreditations/2026"
+        }
+      }
+    },
+    "links": {
+      "self": "/organisations/500001/registrations/R26ENG0001/accreditations/2026/packaging-recycling-notes/issuing-window"
+    }
+  }
+}
+```
+
 December waste declarations, on 20 November 2026:
 
 ```jsonc
-// GET /organisations/500001/registrations/R26ENG0001/accreditations/2026/december-waste-window
+// GET /organisations/500001/registrations/R26ENG0001/accreditations/2026/packaging-recycling-notes/december-waste-declaration-window
 {
   "data": {
-    "type": "decemberWasteWindows",
+    "type": "decemberWasteDeclarationWindows",
     "id": "500001/R26ENG0001/2026",
     "attributes": {
       "status": "closed",
@@ -144,7 +178,7 @@ December waste declarations, on 20 November 2026:
       }
     },
     "links": {
-      "self": "/organisations/500001/registrations/R26ENG0001/accreditations/2026/december-waste-window"
+      "self": "/organisations/500001/registrations/R26ENG0001/accreditations/2026/packaging-recycling-notes/december-waste-declaration-window"
     }
   }
 }
