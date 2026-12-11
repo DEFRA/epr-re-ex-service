@@ -226,7 +226,7 @@ services:
       dockerfile: Dockerfile.local
     ports:
       - '${ADMIN_PORT:-3002}:3002'
-      - '${ADMIN_DEBUG_PORT:-9232}:9229'
+      - '127.0.0.1:${ADMIN_DEBUG_PORT:-9232}:9229'
     extra_hosts:
       - 'localhost:host-gateway'
     volumes:
@@ -278,7 +278,7 @@ services:
       dockerfile: Dockerfile.local
     ports:
       - '${FRONTEND_PORT:-3000}:3000'
-      - '${FRONTEND_DEBUG_PORT:-9230}:9229'
+      - '127.0.0.1:${FRONTEND_DEBUG_PORT:-9230}:9229'
     extra_hosts:
       - 'localhost:host-gateway'
     volumes:
@@ -354,7 +354,7 @@ services:
       dockerfile: ./Dockerfile
     ports:
       - '${BACKEND_PORT:-3001}:3001'
-      - '${BACKEND_DEBUG_PORT:-9231}:9229'
+      - '127.0.0.1:${BACKEND_DEBUG_PORT:-9231}:9229'
     extra_hosts:
       - 'localhost:host-gateway'
     depends_on:
