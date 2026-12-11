@@ -147,7 +147,7 @@ services:
       - cdp-tenant
 
   entra-stub:
-    image: defradigital/epr-re-ex-entra-stub:0.205.0@sha256:9b2c4b547a216fcf2338dff160f57fd32adeaf32c9f1227a0e4996e07ee3974f
+    image: defradigital/epr-re-ex-entra-stub:0.206.0@sha256:b2b547868c59219515698d98141acc24806df21c78d8f3887dd98dfdc3160524
     ports:
       - '${ENTRA_STUB_PORT:-3010}:3010'
     depends_on:
