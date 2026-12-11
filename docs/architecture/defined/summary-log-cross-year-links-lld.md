@@ -85,7 +85,7 @@ Fill-in runs before every other validation step. Each linking table's schema dec
 
 **Allow list:** the export and overseas columns. A linked row covers a load exported in one year and received overseas, refused, stopped or repatriated in the next, and a load received for export in one year and exported in the next. In the second case the previous-year row holds only the receipt columns, so the whole export group must be allowed, not only the date of export: the row would otherwise lack export columns that credit requires.
 
-The list also holds the record-keeping columns, which no report or waste balance reads and none of which is a template formula, so a linked row may give what the previous-year row left blank ([PAE-2344](https://eaflood.atlassian.net/browse/PAE-2344)).
+The list also holds the record-keeping columns, which no report or waste balance reads and none of which is a template formula, so a linked row may give what the previous-year row left blank ([PAE-2344](https://eaflood.atlassian.net/browse/PAE-2344)). So do the 2027 columns the 2026 template has no column for, since only the linked row can give them.
 
 | Accredited exporter     | Allowed columns                                                                                                                                                                                                                                      |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -93,8 +93,9 @@ The list also holds the record-keeping columns, which no report or waste balance
 | Other validated columns | `INTERIM_SITE_ID`, `TONNAGE_PASSED_INTERIM_SITE_RECEIVED_BY_OSR`, `EXPORT_CONTROLS`, and the 2027 columns `EXIT_PORT`, `DWT_EXPORT_ID`                                                                                                               |
 | Supplementary           | `WAS_THE_WASTE_REFUSED`, `WAS_THE_WASTE_STOPPED`, `DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED`, `OSR_NAME`, `OSR_COUNTRY`, `TONNAGE_RECEIVED_BY_OSR`, `BILL_OF_LANDING_REFERENCE_NUMBER`, `CUSTOMS_DECLARATION_NUMBER`                               |
 | Record-keeping, receipt | `YOUR_REFERENCE`, `WEIGHBRIDGE_TICKET`, `WASTE_TRANSFER_NOTE`, `LOADING_SITE_NAME`, `LOADING_SITE_ADDRESS`, `LOADING_SITE_POSTCODE`, `LOADING_SITE_EMAIL`, `LOADING_SITE_PHONE_NUMBER`, `CARRIER_NAME`, `CBD`, `CARRIER_VEHICLE_REGISTRATION_NUMBER` |
+| 2027 only, receipt      | `DWT_SUPPLY_ID`                                                                                                                                                                                                                                      |
 
-**Registered-only exporter:** `WAS_THE_WASTE_REFUSED`, `WAS_THE_WASTE_STOPPED`, `DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED`, and the record-keeping columns `OSR_NAME`, `OSR_COUNTRY`, `CUSTOMS_CODES`, `CONTAINER_NUMBER`. Its `LOADS_EXPORTED` row exists only once the load is exported, so the previous-year row always holds the export columns that reports read.
+**Registered-only exporter:** `WAS_THE_WASTE_REFUSED`, `WAS_THE_WASTE_STOPPED`, `DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED`, and the record-keeping columns `OSR_NAME`, `OSR_COUNTRY`, `CUSTOMS_CODES`, `CONTAINER_NUMBER`, and the 2027 columns `EXIT_PORT`, `DWT_EXPORT_ID`. Its `LOADS_EXPORTED` row exists only once the load is exported, so the previous-year row always holds the export columns that reports read.
 
 The other receipt columns (date received for export, waste codes, PRN, weights, recyclable proportion, tonnage received for export, supplier) always come from the previous-year row.
 
@@ -107,7 +108,7 @@ The other receipt columns (date received for export, waste codes, PRN, weights, 
 | `WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE`                                                                                                           | Defaults to "No"                           | Receipt |
 | `BASEL_EXPORT_CODE`, `DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE`, `EXPORT_CONTROLS`, `WAS_THE_WASTE_REFUSED`, `WAS_THE_WASTE_STOPPED`, `OSR_COUNTRY` | Default to the "Choose option" placeholder | Export  |
 | Every other export and overseas column, including both export-side tonnages                                                                       | Typed                                      | Export  |
-| The record-keeping receipt columns                                                                                                                | Typed                                      | Receipt |
+| The record-keeping receipt columns, `DWT_SUPPLY_ID`                                                                                               | Typed                                      | Receipt |
 
 The registered-only Exported tab has no formula besides `ROW_ID`, and its dropdowns default to the placeholder. So no allowed column is a formula, and every allowed default is a placeholder, which fill-in treats as blank.
 
