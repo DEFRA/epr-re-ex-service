@@ -4,18 +4,18 @@ Date: 2026-12-11
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
 From 2027, an operator's year closes at different times for different activities:
 
-| Activity                 | Open for 2026                                                              | Owned by      |
+| Activity                 | Open for 2026                                                              | Rule owned by |
 | ------------------------ | -------------------------------------------------------------------------- | ------------- |
-| Issuing PRNs and PERNs   | Until 31 January 2027                                                      | Accreditation |
-| Declaring December waste | 1 December 2026 to 31 January 2027                                         | Accreditation |
-| Uploading summary logs   | Until 27 February 2027\* (accredited) or 20 March 2027 (registered-only)   | Registration  |
-| Submitting reports       | Same as summary logs                                                       | Registration  |
+| Issuing PRNs and PERNs   | Until 31 January 2027                                                      | PRNs          |
+| Declaring December waste | 1 December 2026 to 31 January 2027                                         | PRNs          |
+| Uploading summary logs   | Until 27 February 2027\* (accredited) or 20 March 2027 (registered-only)   | Summary logs  |
+| Submitting reports       | Same as summary logs                                                       | Reports       |
 
 Each later year follows the same pattern, a year on.
 
@@ -207,6 +207,7 @@ A refused accredited summary log upload, on 1 March 2027:
 
 - **One rule per window.** A single domain function, in the module that owns the rule, decides the window's state. The window and the write refusal both call it.
 - **No lookup in the frontend.** The frontend already links to either the registered-only or the accredited address. It reads the window beside that address.
+- **Report pages.** Report pages read `B/reports/{year}/calendar`. Its `registeredOnly` and `accredited` parts each link to their report submission window, so the page follows the link of the part it shows instead of choosing again. Built in PAE-2353.
 - **Refusals.** A refused write returns `409` with a JSON:API `errors` document. Each window has one kebab-case `code`, and `meta` holds the `reason` and the `period`.
 
   | Window                      | `code`                               | Today                                      |
