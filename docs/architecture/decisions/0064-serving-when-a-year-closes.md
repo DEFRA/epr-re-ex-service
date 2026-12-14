@@ -71,7 +71,8 @@ A window is either open or closed. A closed window says why. Every state carries
 | Closed, deadline passed                       | `{ "status": "closed", "reason": "deadlinePassed", "period": { "from": "2026-12-01", "to": "2027-01-31" } }` |
 | Closed, not started yet (December waste only) | `{ "status": "closed", "reason": "notStarted", "period": { "from": "2026-12-01", "to": "2027-01-31" } }`     |
 
-- `period` follows the organisation read model's `{ from, to }`. Only December waste has a `from`; the other windows carry only `to`.
+- `period` uses the same `from` and `to` names as the organisation read model. Only December waste has a `from`. The other windows carry only `to`.
+- The December waste start can be overridden in lower environments, today to the minute (`DECEMBER_WASTE_WINDOW_START`). That override becomes date-only, so `from` is always a whole day. Every value set today is already midnight.
 - `status` and `reason` are open enumerations, so new values can be added later.
 - A client treats any status other than `open` as closed.
 - Dates are calendar days in UK time, and `from` and `to` are both inclusive. Every `to` falls in GMT, so a check in UTC gives the same answer.
@@ -205,22 +206,29 @@ A refused accredited summary log upload, on 1 March 2027:
 
 ### How it fits together
 
-- **One rule per window.** A single domain function, in the module that owns the rule, decides the window's state. The window and the write refusal both call it.
+- **One rule per window.** A single domain function, in the module that owns the rule, decides whether the window is open. The window and the write refusal both call it, so they always agree on the deadline.
+- **Other refusals stay as they are.** A window says whether the year is still open for an activity. It does not say whether a registration may make the write. For example, creating a summary log is still refused with `422` when the registration is not active in the year, or the year has no templates.
 - **No lookup in the frontend.** The frontend already links to either the registered-only or the accredited address. It reads the window beside that address.
 - **Report pages.** Report pages read `B/reports/{year}/calendar`. Its `registeredOnly` and `accredited` parts each link to their report submission window, so the page follows the link of the part it shows instead of choosing again. Built in PAE-2353.
-- **Refusals.** A refused write returns `409` with a JSON:API `errors` document. Each window has one kebab-case `code`, and `meta` holds the `reason` and the `period`.
+- **Refusals.** A write is checked when it is made, not when its page was opened. A refused write returns `409` with a JSON:API `errors` document. Each window has its own kebab-case `code`, and `meta` holds the `reason` and the `period`.
 
-  | Window                      | `code`                               | Today                                      |
-  | --------------------------- | ------------------------------------ | ------------------------------------------ |
-  | Summary log uploads         | `summary-log-uploads-closed`         | Not refused                                |
-  | Report submissions          | `report-submissions-closed`          | Not refused                                |
-  | PRN issuing                 | `prn-issuing-closed`                 | `RELEVANT_YEAR_CLOSED`, Boom body          |
-  | December waste declarations | `december-waste-declarations-closed` | `DECEMBER_WASTE_NOT_DECLARABLE`, Boom body |
+  | Window                      | Writes refused                                                         | `code`                               | Today                                      |
+  | --------------------------- | ---------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------ |
+  | Summary log uploads         | Create, submit                                                         | `summary-log-uploads-closed`         | Not refused                                |
+  | Report submissions          | Create, update, change status, unsubmit, request resubmission, delete  | `report-submissions-closed`          | Not refused                                |
+  | PRN issuing                 | Create a draft, submit for authorisation, issue, cancel by a regulator | `relevant-year-closed`               | `RELEVANT_YEAR_CLOSED`, Boom body          |
+  | December waste declarations | Create a PRN marked as December waste                                  | `december-waste-declarations-closed` | `DECEMBER_WASTE_NOT_DECLARABLE`, Boom body |
 
-- **Retiring old fields.** By expand and contract, once the frontend reads the PRN windows and their refusals:
+  PAE-2353 confirms the list of report writes.
+
+- **Summary log submit.** Submit is the write that saves rows. Its address has no year, so it reads the year and accreditation stored on the log. A log created before the deadline and submitted after it is refused.
+- **Upload-completed callback.** This is never refused, because CDP Uploader cannot act on a `409`. It only reaches a closed window when an upload starts before the deadline and finishes after it, which is rare and short-lived. It saves no rows, and the submit that follows is refused.
+- **RPD's accept and reject.** These are never refused when a year closes (PAE-1981). The routes are `POST /v1/packaging-recycling-notes/{prnNumber}/accept` and `/reject`.
+
+- **Retiring old fields.** By expand and contract, once the frontend and the admin frontend read the PRN windows and their refusals:
   - `prns.open` on the organisation view is removed
   - `windowOpen` on `december-prn-eligibility` is removed. `mode` stays: it depends on the accreditation type, not on a window
-  - the PRN refusals move from their Boom bodies and capitalised codes to the shape above
+  - the PRN refusals move from their Boom bodies and capitalised codes to the shape above. The admin frontend calls the regulator's cancellation, so it moves too
 - **Journey tests.** If a closed state needs a journey test before the real deadline passes, it gets a date override in lower environments and its own matrix leg. Both are removed once the deadline passes.
 
 ### Who builds what
