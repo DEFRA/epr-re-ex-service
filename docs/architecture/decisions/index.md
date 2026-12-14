@@ -63,3 +63,4 @@
 * [62. Prompt a later-year re-upload when a previous-year correction changes linked rows](0062-prompt-later-year-reupload-after-previous-year-correction.md)
 * [63. Eventual consistency in epr-backend](0063-eventual-consistency-in-epr-backend.md)
 * [64. Serving when a year closes for each activity](0064-serving-when-a-year-closes.md)
+* [65. Generate epr-backend API specs from its routes](0065-generate-epr-backend-api-specs-from-routes.md)
