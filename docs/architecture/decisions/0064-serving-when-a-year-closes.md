@@ -8,22 +8,16 @@ Accepted
 
 ## Context
 
-From 2027, an operator's year closes at different times for different activities:
+From 2027, an operator's year closes at different times for different activities. Each date is returned by one domain function, so a change to a date touches only that function.
 
-| Activity                 | Open for 2026                                                              | Rule owned by |
-| ------------------------ | -------------------------------------------------------------------------- | ------------- |
-| Issuing PRNs and PERNs   | Until 31 January 2027                                                      | PRNs          |
-| Declaring December waste | 1 December 2026 to 31 January 2027                                         | PRNs          |
-| Uploading summary logs   | Until 27 February 2027\* (accredited) or 20 March 2027 (registered-only)   | Summary logs  |
-| Submitting reports       | Same as summary logs                                                       | Reports       |
+| Activity                 | Open for 2026                                                          | Rule owned by | Confirmed by the business                                                                               |
+| ------------------------ | ---------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
+| Issuing PRNs and PERNs   | Until 31 January 2027                                                  | PRNs          | Not yet                                                                                                 |
+| Declaring December waste | 1 December 2026 to 31 January 2027                                     | PRNs          | Not yet                                                                                                 |
+| Uploading summary logs   | Until 27 February 2027 (accredited) or 20 March 2027 (registered-only) | Summary logs  | Not yet. Accredited may be the end of February ([ADR 0060](0060-cross-year-linked-summary-log-rows.md)) |
+| Submitting reports       | Same as summary logs                                                   | Reports       | Not yet                                                                                                 |
 
 Each later year follows the same pattern, a year on.
-
-### To be confirmed
-
-| Question                                                                                                                                                              | Affects                                                 |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| \*Is the accredited last day always 27 February, or the end of February ([ADR 0060](0060-cross-year-linked-summary-log-rows.md): 28 February 2027, 29 February 2028)? | The date one domain function returns; not this decision |
 
 When a year closes for an activity:
 
