@@ -53,7 +53,7 @@ All endpoints are JSON:API. `B` stands for `/organisations/{organisationNumber}/
 | December waste declarations         | `GET B/accreditations/{year}/packaging-recycling-notes/december-waste-declaration-window` | `decemberWasteDeclarationWindows` | `B/accreditations/{year}/packaging-recycling-notes` |
 
 - The registered-only and accredited windows of an activity share one `type`. Their ids differ: `500001/R26ENG0001/2026` for registered-only, `500001/R26ENG0001/accreditations/2026` for accredited, as incomplete loads does.
-- A window is found only where its write could be made. The summary log upload windows return `404` wherever creating a summary log is refused for the year: the year has not started or has no templates, the registration is not active in it, or, at the accredited address, it holds no accreditation for it.
+- A window returns `404` wherever its write is refused for any reason other than the window being closed.
 
 ### States
 
