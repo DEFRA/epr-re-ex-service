@@ -53,7 +53,7 @@ All endpoints are JSON:API. `B` stands for `/organisations/{organisationNumber}/
 | December waste declarations         | `GET B/accreditations/{year}/packaging-recycling-notes/december-waste-declaration-window` | `decemberWasteDeclarationWindows` | `B/accreditations/{year}/packaging-recycling-notes` |
 
 - The registered-only and accredited windows of an activity share one `type`. Their ids differ: `500001/R26ENG0001/2026` for registered-only, `500001/R26ENG0001/accreditations/2026` for accredited, as incomplete loads does.
-- A year after the latest open year returns `404`.
+- A window returns `404` wherever its write is refused for any reason other than the window being closed.
 
 ### States
 
@@ -201,7 +201,7 @@ A refused accredited summary log upload, on 1 March 2027:
 ### How it fits together
 
 - **One rule per window.** A single domain function, in the module that owns the rule, decides whether the window is open. The window and the write refusal both call it, so they always agree on the deadline.
-- **Other refusals stay as they are.** A window says whether the year is still open for an activity. It does not say whether a registration may make the write. For example, creating a summary log is still refused with `422` when the registration is not active in the year, or the year has no templates.
+- **Other refusals stay as they are.** A window says whether the year is still open for an activity. It does not say why a registration may not make the write. For example, creating a summary log is still refused with `422` when the registration is not active in the year, or the year has no templates. Its window is not found there.
 - **No lookup in the frontend.** The frontend already links to either the registered-only or the accredited address. It reads the window beside that address.
 - **Report pages.** Report pages read `B/reports/{year}/calendar`. Its `registeredOnly` and `accredited` parts each link to their report submission window, so the page follows the link of the part it shows instead of choosing again. Built in PAE-2353.
 - **Refusals.** A write is checked when it is made, not when its page was opened. A refused write returns `409` with a JSON:API `errors` document. Each window has its own kebab-case `code`, and `meta` holds the `reason` and the `period`.
