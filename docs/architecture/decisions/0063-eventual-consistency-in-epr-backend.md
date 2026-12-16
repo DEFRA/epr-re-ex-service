@@ -71,7 +71,9 @@ A document whose content never changes once written, and which is identified by 
 
 A check made by reading before a write is not safe on any node, because two writers can both read before either writes. So the write enforces the check itself, as a conditional write or a unique index, and a read before it can only fail early. Over HTTP, an existing write sends the version it was based on in its body and gets 409 Conflict when stale. A new endpoint sends it in `If-Match` and gets 412 Precondition Failed.
 
-The waste balance ledger works this way today. Its fold reads from a secondary, and a unique index on the ledger slot refuses an append at a slot already taken, so a stale fold costs a slot conflict, never a wrong balance. One state per row in a summary log would be held the same way, by a unique index that refuses a second state, whatever the check before the write saw.
+The waste balance ledger works this way today. Its fold reads from a secondary, and a unique index on the ledger slot refuses an append at a slot already taken, so an append decided on a stale fold fails with a slot conflict. One state per row in a summary log would be held the same way, by a unique index that refuses a second state, whatever the check before the write saw.
+
+The slot index protects a ledger decision only from a stale fold. If another ledger read behind the same decision is older than the fold, it can miss an event the fold has counted. If the fold is current, the append can then take a free slot and repeat a balance movement that event already made. So every other ledger read behind a decision must be at least as new as the fold, and waits until it is, as any read that must see an earlier write does.
 
 ### Reads that no write depends on accept bounded staleness
 
