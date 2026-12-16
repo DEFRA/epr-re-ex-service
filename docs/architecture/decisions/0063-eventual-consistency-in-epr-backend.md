@@ -73,7 +73,7 @@ A check made by reading before a write is not safe on any node, because two writ
 
 Appends to the waste balance ledger work this way today. The fold reads from a secondary, and a unique index on the ledger slot refuses an append at a slot already taken, so an append that does not follow the ledger's latest event fails with a slot conflict. One state per row in a summary log would be held the same way, by a unique index that refuses a second state, whatever the check before the write saw.
 
-The slot index does not show that everything the decision read was as new as the event the append follows. A ledger read that was older, whether inside the fold or after it, can miss an event, and the append can then take a free slot with a wrong balance. So every ledger read behind a decision must wait until it has reached the event the append follows. The query that returns the data must itself show that it has, because a separate check can go to a different secondary. The slot index is still the guard, and the wait makes what the decision reads complete up to that slot.
+The slot index does not show that everything the decision read was as new as the event the append follows. A ledger read that was older, whether inside the fold or after it, can miss an event, and the append can then take a free slot with a wrong balance. So every ledger read behind a decision must wait until it has reached the event the append follows. The query that returns the data must itself show that it has, because a separate check can go to a different secondary. The slot index remains the guard, and this requirement sits beside it so that the decision misses nothing up to that slot.
 
 ### Reads that no write depends on accept bounded staleness
 
