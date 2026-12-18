@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Extends [ADR-0036](./0036-event-sourced-waste-balance-stream.md). Amended 18 December 2026 (PAE-2380): a PRN is bounded by the lower of its pool and the combined balance.
+Accepted. Extends [ADR-0036](./0036-event-sourced-waste-balance-stream.md). Amended by [ADR-0066](./0066-limit-a-prn-to-the-combined-balance.md).
 
 ## Context
 
@@ -96,20 +96,10 @@ PRN events carry a distinct `pool` value (`'general' | 'december'`), separate fr
 
 ### The checks
 
-The write-side deciders take the event's `pool`, resolved as above, so a reprocessor-output PRN reads `general` even when it self-declares December. A PRN is bounded by the lower of two figures: its pool and the combined balance of both pools.
+The write-side deciders take the event's `pool` (resolved as above, so a reprocessor-output PRN reads `general` even when it self-declares December) and check **only the pool that value names** — each dimension is guarded on its own field, and the total is never itself a raise-gate:
 
-| Command                         | Pool figure                                 | Combined figure   |
-| ------------------------------- | ------------------------------------------- | ----------------- |
-| `prn-created`, `pool: december` | `decemberAvailableAmount`                   | `availableAmount` |
-| `prn-created`, `pool: general`  | `availableAmount − decemberAvailableAmount` | `availableAmount` |
-| `prn-issued`, `pool: december`  | `decemberAmount`                            | `amount`          |
-| `prn-issued`, `pool: general`   | `amount − decemberAmount`                   | `amount`          |
-
-- The tonnage must not exceed either figure.
-- The combined figure is lower only when the other pool is negative. With both pools at zero or above, the pool figure binds.
-- Without a December portion the two figures are equal, so the check is the one ADR-0036 had.
-
-This section first bounded a PRN by its pool alone, so that a December PRN backed by December tonnage was not refused when the non-December pool went negative. That let the combined balance go below zero: with December at 10t and non-December at −11t, a 10t December raise took the combined balance to −11t. PAE-2380 confirmed the rule: a PRN can never take the combined balance below zero. This matches reprocessors on output, who have one balance.
+- **`pool: december`.** `prn-created` requires `decemberAvailableAmount ≥ tonnage`; `prn-issued` requires `decemberAmount ≥ tonnage`. The total is **not** additionally checked. The total is only the sum of the two pools, and a December PRN backed by genuine December-processed tonnage must not be refused because the _non-December_ dimension has been driven negative: a resubmission cutting non-December credit below what non-December PRNs already drew can make `availableAmount < decemberAvailableAmount`, and a concurrent total check would then reject a December PRN the December pool fully backs. Bounding the December PRN by the December field alone avoids that, and is symmetric with how a non-December PRN is bounded.
+- **`pool: general`.** Checks the derived nonDecember figures (`availableAmount − decemberAvailableAmount`, and the amount equivalent).
 
 The full resolution, per accreditation and self-declaration:
 
@@ -124,7 +114,7 @@ The full resolution, per accreditation and self-declaration:
 
 The `Reprocessor-output` / `true` row is the disclosure-only case: the PRN states the statutory fact, and no December pool exists to draw on (see Scope). The two reprocessor-output rows behave identically: for an output accreditation, `isDecemberWaste` affects only the disclosure, never the `pool` value or the pool checked.
 
-A refused raise has one of two causes: its pool or the combined balance. The frontend knows the pool but not which figure was lower, so the refusal says which. The 409 keeps its `INSUFFICIENT_AVAILABLE_BALANCE` code and adds `exceededBalance: 'pool' | 'combined'`.
+Because each dimension is guarded on its own field, a refused raise has one unambiguous cause — the pool it drew on — which the frontend already knows. Whether that insufficiency is surfaced as a dedicated rejection code or the existing insufficiency rejection carrying the pool context is a write-side implementation detail, not fixed here.
 
 Because the December debit rides the same event append and the same slot-conflict guard as the total, December overspend is impossible by construction and atomic — the property ADR-0036 built the single concurrency surface to guarantee, inherited for free.
 
@@ -143,7 +133,7 @@ Credits-only December accrual adds a second, non-resubmission route to a negativ
 | Receive 300 in December | 300          | 300                  | 0                         |
 | Send on 200 in December | 100          | 300                  | −200                      |
 
-This is how `availableAmount < decemberAvailableAmount` can arise with no resubmission at all. A December raise is then bounded by the combined `availableAmount` (see "The checks"): in the table, a December raise is capped at 100t, not 300t. The December pool still measures December credit **earned**, not December credit **net of send-ons**, so it can exceed the net December contribution to the total. That over-statement is recorded as an accepted consequence below.
+This is how `availableAmount < decemberAvailableAmount` can arise with no resubmission at all, which is exactly why a December raise is bounded by the December field alone (see "The checks"). The `≥ tonnage` guards stay correct as guards; but note the December pool now measures December **credit earned**, not December credit **net of send-ons**, so it can exceed the net December contribution to the total. That over-statement is deliberate and is recorded as an accepted consequence below.
 
 ### Scope
 
@@ -174,7 +164,7 @@ The system was not live last December, and no summary log can carry a December-d
 
 ### Positive
 
-- **One stream, one concurrency surface.** December rides the existing slot-conflict guard; December overspend is impossible by construction and atomic, and no PRN takes the combined balance below zero.
+- **One stream, one concurrency surface.** December rides the existing slot-conflict guard; December overspend is impossible by construction and atomic, each dimension guarded on its own field.
 - **Additive and expand-only.** Existing arithmetic is untouched; the total fields keep their meaning. There is nothing to contract away later — `amount` remains the total.
 - **Resubmission-correct for free.** December uses the same `current − previous` delta as `creditTotal`, so tonnage moving in or out of December self-corrects.
 - **No migration and no flag.** Zero-December is already true of every existing ledger, so enforcement can be live immediately and self-gates until real December tonnage exists.
@@ -186,7 +176,7 @@ The system was not live last December, and no summary log can carry a December-d
 - **December bucketing at submission time.** The `creditTotal` computation gains a parallel December sum, adding per-row date classification to the write path (bounded by submission size, as `creditTotal` already is).
 - **Absent-as-zero defaulting.** Readers of `closingBalance` must treat the December fields as 0 when absent, for the lifetime of events written before the December fields existed.
 - **Retroactive reduction is not unwound, and dimensions can go negative.** As with the total balance today, a resubmission that reduces December tonnage below what has already been issued cannot unwind an already-issued December PRN — the cap governs new raises, not settled ones — and can drive that dimension (or the derived non-December, or the total) transiently negative. This is the existing accepted behaviour of the balance, inherited unchanged; see "Negative balances". The `≥ tonnage` checks stay correct throughout, so no clamp or reconciliation is added.
-- **December accrues on credits only — a deliberate over-count in the operator's favour.** A December-dated sent-on (deduction) row reduces the total balance but not `decemberAmount` / `decemberAvailableAmount`, so the December pool can exceed the net December contribution to the total, and the derived non-December can go correspondingly negative (see "Negative balances"). The practical effect is that an operator can raise December PRNs against December tonnage it has since sent on, as long as the combined balance covers them; the combined check stops this taking the combined balance below zero. The over-count is accepted as an error in the operator's (RE's) favour: the December-labelling duty (Schedule 8 [paras 24(4)][sch8-para24]/[27(3)][sch8-para27]) keys on tonnage **received for recycling in December**, which a later send-on does not un-receive, so a December cap set by December credits stays aligned with the statutory trigger.
+- **December accrues on credits only — a deliberate over-count in the operator's favour.** A December-dated sent-on (deduction) row reduces the total balance but not `decemberAmount` / `decemberAvailableAmount`, so the December pool can exceed the net December contribution to the total, and the derived non-December can go correspondingly negative (see "Negative balances"). The practical effect is that an operator can raise December PRNs against December tonnage it has since sent on, up to the December sent-on tonnage. This over-issuance is bounded by that tonnage and is accepted as an error in the operator's (RE's) favour: the December-labelling duty (Schedule 8 [paras 24(4)][sch8-para24]/[27(3)][sch8-para27]) keys on tonnage **received for recycling in December**, which a later send-on does not un-receive, so a December cap set by December credits — not net of send-ons — stays aligned with the statutory trigger.
 
 ## Out of scope
 

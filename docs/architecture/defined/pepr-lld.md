@@ -657,7 +657,7 @@ sequenceDiagram
 
   user ->> epr-frontend: Create PRN (Submit CYA page)
   epr-frontend ->> epr-backend: POST /prn/{id}/status
-  note over epr-backend: check the pool the PRN draws on:<br/>december pool needs decemberAvailableAmount ≥ tonnage,<br/>general needs the derived non-December available
+  note over epr-backend: tonnage ≤ the lower of the pool and the combined availableAmount:<br/>december pool is decemberAvailableAmount,<br/>general is the derived non-December available
   epr-backend ->> mongodb: update available waste balance<br/>(december event also debits decemberAvailableAmount)
   epr-backend ->> mongodb: update PRN (status)
   epr-backend -->> epr-frontend: 200 OK (AWAITING_AUTHORISATION)
