@@ -187,7 +187,7 @@ services:
   cognito-stub:
     image: jagregory/cognito-local:5.3.0@sha256:a5ad30d01da5016a38535a717f6e1642d1b37f886a7b17e90b67f6e5ad134831
     ports:
-      - '${COGNITO_PORT:-9229}:9229'
+      - '127.0.0.1:${COGNITO_PORT:-9229}:9229'
     depends_on:
       cognito-stub-init:
         condition: service_completed_successfully
