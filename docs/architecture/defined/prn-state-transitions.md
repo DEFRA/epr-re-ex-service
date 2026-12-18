@@ -143,21 +143,22 @@ capacity. The non-December figures are never stored — they are derived as
 Accrual is **credits-only**: the December pool is fed by December-dated credit
 rows in the summary log, but a December-dated sent-on (deduction) row deducts the
 **general** balance, never the December portion. The derived non-December figure
-can therefore go transiently negative, which is why a December raise is bounded by
-the December field alone (see below). See
-[ADR 49: December-waste PRNs](../decisions/0049-december-waste-prns.md).
+can therefore go transiently negative, so every PRN is also limited to the
+combined balance (see below). See
+[ADR 49: December-waste PRNs](../decisions/0049-december-waste-prns.md) and
+[ADR 66: Limit a PRN to the lower of its pool and the combined balance](../decisions/0066-limit-a-prn-to-the-combined-balance.md).
 
 ## Preconditions
 
-- **Sufficient available balance** at create — for the pool the PRN draws on. A
-  December PRN requires `decemberAvailableAmount` to be at least the PRN tonnage; a
-  general PRN requires the derived non-December available
-  (`availableAmount − decemberAvailableAmount`). The total is not itself a
-  raise-gate. Otherwise creation is rejected.
-- **Sufficient total balance** at issue — for the same pool. A December PRN
-  requires `decemberAmount` to be at least the PRN tonnage; a general PRN requires
-  the derived non-December amount (`amount − decemberAmount`). Otherwise issue is
-  rejected.
+- **Sufficient available balance** at create — the lower of the pool the PRN
+  draws on and the combined `availableAmount` must be at least the PRN tonnage.
+  The pool figure is `decemberAvailableAmount` for a December PRN and the derived
+  non-December available (`availableAmount − decemberAvailableAmount`) for a
+  general PRN. Otherwise creation is rejected, naming which figure was exceeded.
+- **Sufficient total balance** at issue — the lower of the same pool and the
+  combined `amount` must be at least the PRN tonnage. The pool figure is
+  `decemberAmount` for a December PRN and the derived non-December amount
+  (`amount − decemberAmount`) for a general PRN. Otherwise issue is rejected.
 - **A waste balance must exist** for the accreditation at both create and issue.
 - **The accreditation must not be suspended** at issue.
 - **Within the cancellation window** at admin-portal cancellation — an

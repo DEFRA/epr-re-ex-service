@@ -64,3 +64,4 @@
 * [63. Eventual consistency in epr-backend](0063-eventual-consistency-in-epr-backend.md)
 * [64. Serving when a year closes for each activity](0064-serving-when-a-year-closes.md)
 * [65. Generate epr-backend API specs from its routes](0065-generate-epr-backend-api-specs-from-routes.md)
+* [66. Limit a PRN to the lower of its pool and the combined balance](0066-limit-a-prn-to-the-combined-balance.md)

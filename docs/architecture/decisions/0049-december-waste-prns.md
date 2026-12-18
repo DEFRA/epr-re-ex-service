@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Extends [ADR-0036](./0036-event-sourced-waste-balance-stream.md).
+Accepted. Extends [ADR-0036](./0036-event-sourced-waste-balance-stream.md). Amended by [ADR-0066](./0066-limit-a-prn-to-the-combined-balance.md).
 
 ## Context
 
