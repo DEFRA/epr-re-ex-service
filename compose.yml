@@ -119,7 +119,7 @@ services:
       - cdp-tenant
 
   defra-id-stub:
-    image: defradigital/epr-re-ex-defra-id-stub:0.67.0@sha256:b6bad3b441ec9b4e1473dabe29c002c068b4d3bea8bcce2241ce8e33191e9d7b
+    image: defradigital/epr-re-ex-defra-id-stub:0.74.0@sha256:ed6446b9e6614fdd00ae50381cc76a0a2953292dfae27e5c74aa6ed304a7a205
     ports:
       - '${DEFRA_ID_STUB_PORT:-3200}:3200'
     depends_on:
@@ -147,7 +147,7 @@ services:
       - cdp-tenant
 
   entra-stub:
-    image: defradigital/epr-re-ex-entra-stub:0.219.0@sha256:dbe61bde4440b566eed140de2b54d9f927df0265f4ed1815359be8a28d84d890
+    image: defradigital/epr-re-ex-entra-stub:0.228.0@sha256:4b3d37a64a176bbf6a7302b785b9a87f62d8f47fe6f48b893ce892684d49f322
     ports:
       - '${ENTRA_STUB_PORT:-3010}:3010'
     depends_on:
