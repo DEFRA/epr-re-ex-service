@@ -206,12 +206,12 @@ A refused accredited summary log upload, on 1 March 2027:
 - **Report pages.** Report pages read `B/reports/{year}/calendar`. Its `registeredOnly` and `accredited` parts each link to their report submission window, so the page follows the link of the part it shows instead of choosing again. Built in PAE-2353.
 - **Refusals.** A write is checked when it is made, not when its page was opened. A refused write returns `409` with a JSON:API `errors` document. Each window has its own kebab-case `code`, and `meta` holds the `reason` and the `period`.
 
-  | Window                      | Writes refused                                                         | `code`                               | Today                                      |
-  | --------------------------- | ---------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------ |
-  | Summary log uploads         | Create, submit                                                         | `summary-log-uploads-closed`         | Not refused                                |
-  | Report submissions          | Create, update, change status, unsubmit, request resubmission, delete  | `report-submissions-closed`          | Not refused                                |
-  | PRN issuing                 | Create a draft, submit for authorisation, issue, cancel by a regulator | `relevant-year-closed`               | `RELEVANT_YEAR_CLOSED`, Boom body          |
-  | December waste declarations | Create a PRN marked as December waste                                  | `december-waste-declarations-closed` | `DECEMBER_WASTE_NOT_DECLARABLE`, Boom body |
+  | Window                      | Writes refused                                                                                                                                      | `code`                               | Today                                      |
+  | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------ |
+  | Summary log uploads         | Create, submit                                                                                                                                      | `summary-log-uploads-closed`         | Not refused                                |
+  | Report submissions          | Create, update, change status, unsubmit, request resubmission, delete                                                                               | `report-submissions-closed`          | Not refused                                |
+  | PRN issuing                 | Every write except RPD's accept and reject: create a draft, submit for authorisation, issue, discard, delete, cancel by the operator or a regulator | `relevant-year-closed`               | `RELEVANT_YEAR_CLOSED`, Boom body          |
+  | December waste declarations | Create a PRN marked as December waste                                                                                                               | `december-waste-declarations-closed` | `DECEMBER_WASTE_NOT_DECLARABLE`, Boom body |
 
   PAE-2353 confirms the list of report writes.
 
@@ -222,17 +222,17 @@ A refused accredited summary log upload, on 1 March 2027:
 - **Retiring old fields.** By expand and contract, once the frontend and the admin frontend read the PRN windows and their refusals:
   - `prns.open` on the organisation view is removed
   - `windowOpen` on `december-prn-eligibility` is removed. `mode` stays: it depends on the accreditation type, not on a window
-  - the PRN refusals move from their Boom bodies and capitalised codes to the shape above. The admin frontend calls the regulator's cancellation, so it moves too
+  - the PRN refusals move from their Boom bodies and capitalised codes to the shape above in one step, not by expand and contract: nothing in production is refused before 1 February 2027. The admin frontend keeps its generic cancellation error, since a regulator is refused only in the moments after the deadline
 - **Journey tests.** If a closed state needs a journey test before the real deadline passes, it gets a date override in lower environments and its own matrix leg. Both are removed once the deadline passes.
 
 ### Who builds what
 
-| Windows                     | Story         |
-| --------------------------- | ------------- |
-| Summary log uploads         | PAE-2106      |
-| Report submissions          | PAE-2353      |
-| PRN issuing                 | PAE-2018      |
-| December waste declarations | A later story |
+| Windows                     | Story    |
+| --------------------------- | -------- |
+| Summary log uploads         | PAE-2106 |
+| Report submissions          | PAE-2353 |
+| PRN issuing                 | PAE-2018 |
+| December waste declarations | PAE-2018 |
 
 ## Alternatives considered
 
