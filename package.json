@@ -32,9 +32,9 @@
     "@types/node": "26.6.12",
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
-    "mongodb": "7.10.0",
+    "mongodb": "7.10.1",
     "prettier": "3.10.3",
-    "renovate": "45.35.2",
+    "renovate": "45.39.1",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
