@@ -31,11 +31,11 @@
     "@dotenvx/dotenvx": "2.38.2",
     "@types/node": "26.6.12",
     "husky": "9.1.7",
-    "lint-staged": "17.7.0",
+    "lint-staged": "17.7.1",
     "mongodb": "7.10.0",
     "prettier": "3.10.3",
-    "renovate": "45.35.2",
-    "typescript": "7.0.2",
+    "renovate": "45.47.3",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
