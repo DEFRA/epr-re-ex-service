@@ -33,7 +33,7 @@ services:
       - cdp-tenant
 
   floci-init:
-    image: amazon/aws-cli:2.37.11@sha256:d55d5b391f1cc0d428a05eb07408bb1a730d7df9f656008f1117ed5e13b0c083
+    image: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
     entrypoint: /bin/sh
     command: /setup/init.sh
     depends_on:
@@ -52,7 +52,7 @@ services:
       - cdp-tenant
 
   mongodb:
-    image: mongo:7.0.28@sha256:4510cf3d7050003e958745adb25d2deb3fb907430716162d9cc1a92eda2a6047
+    image: mongo:7.0.50@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208
     networks:
       - cdp-tenant
     ports:
@@ -119,7 +119,7 @@ services:
       - cdp-tenant
 
   defra-id-stub:
-    image: defradigital/epr-re-ex-defra-id-stub:0.74.0@sha256:ed6446b9e6614fdd00ae50381cc76a0a2953292dfae27e5c74aa6ed304a7a205
+    image: defradigital/epr-re-ex-defra-id-stub:0.76.0@sha256:abaf80f7a0bb458a4635db5e7769d93462b79c2f9cafb901d70a9a6c48d39fc9
     ports:
       - '${DEFRA_ID_STUB_PORT:-3200}:3200'
     depends_on:
@@ -147,7 +147,7 @@ services:
       - cdp-tenant
 
   entra-stub:
-    image: defradigital/epr-re-ex-entra-stub:0.228.0@sha256:4b3d37a64a176bbf6a7302b785b9a87f62d8f47fe6f48b893ce892684d49f322
+    image: defradigital/epr-re-ex-entra-stub:0.233.0@sha256:68a749fbe84b5471984764298d2a6f96c4f2310dcf3a009be389a606fc414623
     ports:
       - '${ENTRA_STUB_PORT:-3010}:3010'
     depends_on:
